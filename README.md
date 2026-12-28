@@ -9,7 +9,7 @@
   <img alt="Status: Now on Android" src="https://img.shields.io/badge/status-now%20on%20Android-black">
 </p>
 
-HOLD// is a screen time app by [Kryoto](https://kryo.to). Set limits on the apps that eat your day. When you hit one, you do not get a boring "time's up" screen. You get Ask Telly.
+HOLD// is a screen time app by **COCOBOY.K//**, made as a [Kryoto](https://kryo.to) community project. Set limits on the apps that eat your day. When you hit one, you do not get a boring "time's up" screen. You get Ask Telly.
 
 Telly is Kryoto's pixel TV, and now he is your gatekeeper. He asks one question:
 
@@ -85,8 +85,8 @@ The debug APK installs on Android phones for sideload testing. Accessibility int
 
 HOLD// is in active development and **now on Android**. Version 0.6 adds Shizuku auto setup, feature explanations, select-all and sort-by-usage app picking, live notifications, gradual decrease plans, the Focus layout picker, full-screen Focus and a What's New popup after updates.
 
-## By Kryoto
+## By COCOBOY.K//
 
-Made by [Kryoto](https://kryo.to). Telly is Kryoto's mascot. The Teletext font is licensed for Kryoto use, so do not redistribute it outside Kryoto projects.
+Made by **COCOBOY.K//** as a Kryoto community project. Telly is Kryoto's mascot. The Teletext font is licensed for Kryoto use, so do not redistribute it outside Kryoto projects.
 
 **HOLD//. One question before you scroll.**
