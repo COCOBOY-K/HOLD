@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 360" role="img" aria-label="HOLD//">
+  <title>HOLD//</title>
+  <g id="hold-logo" fill="#f2f2f2" color="#f2f2f2">
+  <path id="letter-h" class="letter" transform="translate(40 300) scale(0.3 -0.3)" d="M90 0H180V360H450V0H540V780H450V420H180V780H90Z"/>
+  <path id="letter-l" class="letter" transform="translate(480 300) scale(0.3 -0.3)" d="M90 0H480V60H180V780H90Z"/>
+  <path id="letter-d" class="letter" transform="translate(660 300) scale(0.3 -0.3)" d="M90 0H450V60H510V120H540V180H570V600H540V660H510V720H450V780H90V720H120V60H90ZM210 720H420V660H450V600H480V180H450V120H420V60H210Z"/>
+  <path id="slash-1" class="letter" transform="translate(870 300) scale(0.3 -0.3)" d="M30 -120H120V0H150V120H180V240H210V360H240V480H270V600H300V720H330V840H240V720H210V600H180V480H150V360H120V240H90V120H60V0H30Z"/>
+  <path id="slash-2" class="letter" transform="translate(990 300) scale(0.3 -0.3)" d="M30 -120H120V0H150V120H180V240H210V360H240V480H270V600H300V720H330V840H240V720H210V600H180V480H150V360H120V240H90V120H60V0H30Z"/>
+    <g id="door-o">
+      <rect id="door-frame" x="262" y="62" width="180" height="238" rx="18" fill="none" stroke="currentColor" stroke-width="26"/>
+      <line id="door-split" x1="352" y1="62" x2="352" y2="300" stroke="currentColor" stroke-width="14"/>
+      <circle id="door-handle" cx="384" cy="181" r="11"/>
+    </g>
+  </g>
+</svg>
