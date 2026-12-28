@@ -1,0 +1,10 @@
+<resources>
+    <string name="disclosure">HOLD// uses the foreground app package and time to enforce the limits, schedules and Focus sessions you choose. It opens Check In or returns Home when a protected app is blocked. It cannot retrieve window content and does not read typed text or notifications. App usage stays on your phone. You can turn this service off in Accessibility settings at any time.</string>
+    <style name="AppTheme" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#0d0d0d</item>
+        <item name="android:colorAccent">#888888</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowActionModeOverlay">true</item>
+    </style>
+</resources>
