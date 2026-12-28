@@ -1,0 +1,5 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/today" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/panel" android:gravity="center_vertical" android:orientation="vertical" android:padding="16dp">
+<TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:fontFamily="@font/teletext_bold" android:text="HOLD//  TODAY" android:textColor="#BFBFBF" android:textSize="15sp"/>
+<TextView android:id="@+id/numbers" android:layout_width="match_parent" android:layout_height="wrap_content" android:fontFamily="@font/teletext_regular" android:textColor="#FFFFFF" android:textSize="21sp"/>
+<TextView android:id="@+id/focus" android:layout_width="match_parent" android:layout_height="40dp" android:gravity="center" android:layout_marginTop="6dp" android:background="@drawable/pill" android:textColor="#0F0F0F" android:fontFamily="@font/teletext_bold" android:textSize="16sp"/>
+</LinearLayout>
