@@ -4,7 +4,7 @@
 
 <p align="center">
   <img alt="Platform: Android" src="https://img.shields.io/badge/platform-Android-black">
-  <img alt="Version: 0.7.1" src="https://img.shields.io/badge/version-0.7.1-black">
+  <img alt="Version: 0.7.2" src="https://img.shields.io/badge/version-0.7.2-black">
   <img alt="Price: Free" src="https://img.shields.io/badge/price-free-black">
   <img alt="Status: Now on Android" src="https://img.shields.io/badge/status-now%20on%20Android-black">
 </p>
@@ -83,7 +83,7 @@ The debug APK installs on Android phones for sideload testing. Accessibility int
 
 ## Status
 
-HOLD// is in active development and **now on Android**. [Download HOLD// 0.7.1](https://github.com/COCOBOY-K/HOLD/releases/latest)
+HOLD// is in active development and **now on Android**. [Download HOLD// 0.7.2](https://github.com/COCOBOY-K/HOLD/releases/latest)
 
 - Exit and Back wait for the goodbye wave before returning home. The limit menu stays closed until you reopen the app.
 - Downloads show an ASCII meter, size, speed, Pause and Cancel.
