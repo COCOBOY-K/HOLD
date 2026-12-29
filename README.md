@@ -4,7 +4,7 @@
 
 <p align="center">
   <img alt="Platform: Android" src="https://img.shields.io/badge/platform-Android-black">
-  <img alt="Version: 0.7.2" src="https://img.shields.io/badge/version-0.7.2-black">
+  <img alt="Version: 1.0" src="https://img.shields.io/badge/version-1.0-black">
   <img alt="Price: Free" src="https://img.shields.io/badge/price-free-black">
   <img alt="Status: Now on Android" src="https://img.shields.io/badge/status-now%20on%20Android-black">
 </p>
@@ -16,6 +16,16 @@ Telly is Kryoto's pixel TV, and now he is your gatekeeper. He asks one question:
 > **"What are you opening it for?"**
 
 Answer honestly and he might grant you a **Pass**: timed, and sized to what you actually need. Say "just bored" and you get a **Hold**, and the app closes itself. Claim your friend sent you something? Show him the link.
+
+## 1.0
+
+Made by COCOBOY.K// as a Kryoto community project.
+
+- Drag the timer by its digits. End a Pass on the timer, Today or its notification. The unused portion goes to a 30-minute bank for seven days per deposit. Borrowed and emergency time earn no deposits. On Today, tap Use vault, choose an app, turn the dial and tap Go. You can spend whole minutes directly, or ask Telly for extra time during Check In.
+- Early finishes earn modest credit on the next decision. Credit fades after a day and expires after three days. Reworded repeats from yesterday, your night window and the once-daily ten-minute snooze can make Telly stricter.
+- Telly chooses a timer or one video from your reason and evidence. When YouTube supplies a duration, your timer includes a two-minute margin. Optional notification access lets Android expose notifications. HOLD// queries only media sessions for playback matching and ignores notification bodies. The first identifiable playing title and duration lock the Pass. Other titles get 60 seconds per break and 120 seconds total. Two different other titles without a return end the Pass. Identifiable ads count toward grace instead. With no usable metadata the timer and End button still work.
+- Halfway Focus coaching is optional. The Sunday recap shows recorded days only. Saved time means unused original Pass time returned early, before the bank cap. The recap stays in the app.
+- The widget shows today’s usage, bank, most-used limit, active or paused Pass and a Focus shortcut.
 
 ## Features
 
@@ -35,7 +45,7 @@ Answer honestly and he might grant you a **Pass**: timed, and sized to what you 
 - **Focus sessions** in full-screen animated Kryoto backgrounds, with four layouts to pick from in onboarding: Center, Split, Minimal and Ring
 - **Gradual decrease plans**: Telly tapers your limit down week by week toward your target, and adapts if you keep missing the step
 - **Emergency Pass**: one per month, 24 hours, pausable. Spend it wisely.
-- **Insights**: usage, Check Ins, Passes, Holds, sessions and streaks
+- **Insights**: usage, Check Ins, Passes, Holds, sessions and Pass bank transactions
 - Home-screen **widget** and Quick Settings **tile**
 - A ton of micro-animations, ASCII wave transitions, haptics, and a Reduce Animation setting
 
@@ -64,12 +74,21 @@ No built-in API key is shipped. The app fully works with no key, no account and 
 HOLD// needs a few Android permissions to do its job:
 
 - **Usage access** to know how long you used an app
-- **Accessibility** to notice when a limited app opens (app-limit enforcement only, it does not read window content, text or notifications)
+- **Accessibility** to notice when a limited app opens and detect clicks or scrolling for the idle prompt (app-limit enforcement only, it does not read window content, text or notifications)
 - **Overlay** (required) for quarter popups, the countdown and waving Telly over the app you are using
-- **Notifications** for Pass and remaining-usage live notifications
+- **Notifications** (required) for live timers, update alerts and media detection. Skipping this or overlay access requires an explicit warning.
+- **Notification access** for optional media session matching. Without it, video Passes use a timer.
 - **Battery optimisation exemption** so Android does not kill it in the background
 
-If you use [Shizuku](https://shizuku.rikka.app/), onboarding offers **"Set it up for me"** and Telly grants everything automatically, including battery optimisation where possible. Prefer control? **"Walk me through"** reviews every permission one by one. HOLD// also works without Shizuku, it just takes more taps.
+If you use [Shizuku](https://shizuku.rikka.app/), onboarding offers **"Set it up for me"** and Telly attempts the standard grants, including notifications, notification access and battery optimisation where possible. After verification the next step opens automatically. Prefer control? **"Walk me through"** reviews every permission one by one. HOLD// also works without Shizuku, it just takes more taps.
+
+## Navigation
+
+- **Today** — Focus, active Passes, vault, weekly recap, limits and Emergency Pass
+- **Limits** — daily and shared limits, schedules and gradual decrease plans
+- **Insights** — weekly recap, usage periods and decision history
+- **Ask Telly** — chat, AI mode, memory, personality, instructions and goals
+- **Settings** from every tab — permissions, backup, About, What’s New, night hours, Focus, appearance, timer alerts and updates
 
 ## Building
 
@@ -83,7 +102,7 @@ The debug APK installs on Android phones for sideload testing. Accessibility int
 
 ## Status
 
-HOLD// is in active development and **now on Android**. [Download HOLD// 0.7.2](https://github.com/COCOBOY-K/HOLD/releases/latest)
+HOLD// is in active development and **now on Android**. [Latest published version](https://github.com/COCOBOY-K/HOLD/releases/latest)
 
 - Exit and Back wait for the goodbye wave before returning home. The limit menu stays closed until you reopen the app.
 - Downloads show an ASCII meter, size, speed, Pause and Cancel.
