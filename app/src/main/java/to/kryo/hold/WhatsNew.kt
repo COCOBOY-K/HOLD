@@ -9,19 +9,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 
 private val highlights=listOf(
-    "Shizuku can “Set it up for me”, or you can walk through each permission yourself.",
-    "Overlay is now required so Telly can pop over your apps.",
-    "Feature explanations in Telly’s voice throughout the app.",
-    "Select all apps, sorted most used first.",
-    "A new menu on Today.",
-    "Pass popup and live Pass notification.",
-    "See remaining time in a live notification while using a limited app.",
-    "AI gradual decrease plans let Telly taper your limit week by week.",
-    "Choose Center, Split, Minimal or Ring during Focus setup in onboarding.",
-    "Focus fills the screen, including the notch area.",
-    "Boot goes straight into the app when the animation ends.",
-    "PiP fix — HOLD// pauses playback and shows Telly over the video when your limit hits.",
-    "HOLD// checks daily for new versions. You can turn this off in Settings."
+    "Made by COCOBOY.K// as a Kryoto community project.",
+    "Exit and Back play the goodbye wave once, then return home.",
+    "Downloads show an ASCII meter, size, speed, Pause and Cancel.",
+    "Live timers use plain text and only changed countdown digits flip in the app.",
+    "Passes pause when you leave and resume when you return.",
+    "Repeated or empty Check Ins trigger a Hold. Cooldowns block retries.",
+    "Firm and Very firm require a specific task and evidence when needed.",
+    "Focus remembers your app selection. Pick all limited apps in one tap.",
+    "Updates now come from github.com/COCOBOY-K/HOLD."
 )
 
 @Composable fun WhatsNew(onClose:()->Unit){

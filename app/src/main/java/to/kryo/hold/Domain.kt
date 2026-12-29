@@ -58,7 +58,14 @@ data class Focus(val plan:Setup=Setup(),val began:Long=0,val until:Long=0,val ro
     }
     fun blocks(pkg:String,t:Long) = advance(t)?.let { it.paused==null && !it.resting && pkg in it.plan.apps } == true
 }
-data class Access(val pkg:String="",val apps:Set<String> = emptySet(),val began:Long=0,val until:Long=0,val minutes:Int=0,val single:Boolean=false)
+data class Access(val pkg:String="",val apps:Set<String> = emptySet(),val began:Long=0,val until:Long=0,val minutes:Int=0,val single:Boolean=false,val frozen:Long?=null){
+    fun remaining(t:Long)=frozen?:(until-t).coerceAtLeast(0)
+    fun visit(pkgNow:String?,t:Long):Access=when {
+        pkgNow==pkg && frozen!=null -> copy(until=t+frozen,frozen=null)
+        pkgNow!=pkg && frozen==null && until>t -> copy(frozen=until-t)
+        else -> this
+    }
+}
 data class Cooldown(val pkg:String="",val began:Long=0,val until:Long=0,val reply:String="",val source:String="",val appeal:Boolean=false,val reason:String="")
 data class Emergency(val cycle:String="",val remaining:Long=DAY,val started:Long?=null) {
     fun balance(t:Long)=if(cycle!=month(t)) DAY else (remaining-(started?.let { (t-it).coerceAtLeast(0) } ?: 0L)).coerceIn(0,DAY)
@@ -86,7 +93,7 @@ data class State(
     val emergency:Emergency=Emergency(),val focus:Focus?=null,val favorites:List<Setup> = emptyList(),
     val keepOn:Boolean=false,val events:List<Entry> = emptyList(),val usage:Map<String,Map<String,Long>> = emptyMap(),
     val disclosure:Boolean=false,val since:Long=0,val reduced:Boolean=false,val offset:Long=0,val boot:Int=-1,val haptics:Boolean=true,
-    val focusView:String="Center",
+    val focusApps:Set<String>?=null,val focusView:String="Center",
     val plans:List<Taper> = emptyList(),val liveUsage:Boolean=true,
     val quarters:Boolean=true,val mutedApps:Set<String> = emptySet(),val milestones:Map<String,Int> = emptyMap(),val milestoneDay:String=""
 ) {
@@ -98,13 +105,19 @@ data class State(
         val inFocus=focus?.blocks(pkg,t)==true
         val hold=cooldown(pkg,t)
         if(hold!=null) return Block("Cooling down",hold=hold)
-        if(passes.any { pkg in it.apps && t in it.began until it.until && (!inFocus || it.began>=focus!!.began) }) return null
+        if(passes.any { pkg in it.apps && t>=it.began && it.remaining(t)>0 && (!inFocus || it.began>=focus!!.began) }) return null
         if(inFocus) return Block("Focus in progress")
         schedules.firstOrNull { pkg in it.apps && it.active(local(t)) }?.let{return Block(it.title)}
         val rule=effective(t).filter { pkg in it.apps && it.used(totals)>=it.minutes*MIN }.minByOrNull { it.apps.size }
         return rule?.let{ Block(if(it.apps.size>1) "Shared limit reached" else "Daily limit reached",it) }
     }
     fun history(pkg:String,t:Long)=events.filter { it.pkg==pkg && day(it.time)==day(t) && it.result in listOf("Hold","Pass") }
+    fun spam(pkg:String,reason:String,t:Long):Boolean{
+        val attempts=events.filter{it.pkg==pkg && it.result=="Attempt" && t-it.time in 0..15*MIN}
+        fun clean(v:String)=v.lowercase(Locale.ROOT).filter{it.isLetterOrDigit()}
+        val key=clean(reason)
+        return key.isEmpty() || attempts.any{t-it.time<15000 || clean(it.reason)==key} || attempts.count{t-it.time<5*MIN}>=3
+    }
     fun cooldownMinutes(pkg:String,t:Long)=5*(1+history(pkg,t).count{it.result=="Hold" && !it.appeal})
     fun streak(t:Long):Int {
         val dates=events.filter { it.result in listOf("Hold","Focus complete") }.map{day(it.time)}.toSet()
@@ -128,7 +141,7 @@ data class State(
             s=s.log(Entry(end,result="Focus complete",minutes=focus.plan.rounds*focus.plan.minutes))
         }
         if(emergency.started!=null && !emergency.active(t)) s=s.log(Entry(minOf(t,emergency.started+emergency.remaining),result="Emergency ended"))
-        return s.copy(focus=f,passes=passes.filter{it.until>t},holds=holds.filter{it.until>t},
+        return s.copy(focus=f,passes=passes.filter{it.remaining(t)>0},holds=holds.filter{it.until>t},
             emergency=when {
                 emergency.cycle!=month(t) -> Emergency(month(t))
                 emergency.balance(t)==0L -> Emergency(month(t),0)
@@ -150,6 +163,12 @@ object Rules {
     private fun requested(text:String)=duration.findAll(text).sumOf {
         ceil((it.groupValues[1].toDoubleOrNull()?:0.0)*if(it.groupValues[2].startsWith('h')) 60 else 1).toInt()
     }.coerceIn(0,1440)
+    const val instruction="At 4 or 5 always hold vague requests including boredom, just checking or nothing specific. Require a concrete action and identifiable purpose. Never reward repetition or waive evidence. "
+    fun vague(reason:String,strict:Int):Boolean {
+        val r=reason.lowercase(Locale.ROOT).trim()
+        val words=Regex("[a-z]+").findAll(r).map{it.value}.filter{it.length>1 && it !in setOf("just","the","for","to","my","something","thing","one","please","want","need","quick","really","some","this","that","minute","minutes","now","stuff","only","and","it","very","checking","today","quickly","tomorrow","about","later","soon","right","want","checkin","things","somebody","someone","anything","important","because","see","have","can","for","second","seconds","bit","little","while","before","after")}.toSet()
+        return r.isBlank() || strict>=4 && (drift.containsMatchIn(r) || !specific.containsMatchIn(r) || words.size<2 || (strict>=5 && words.size<3 && specific.findAll(r).map{it.value}.distinct().count()<2))
+    }
     fun score(c:ReasonContext):Int {
         val r=c.reason.lowercase(Locale.ROOT).trim()
         val words=r.split(Regex("""\W+""")).filter{it.length>1}.toSet()
@@ -172,7 +191,7 @@ object Rules {
         if(Proof.kind(c.reason)!=Need.None)return Proof.denied()
         val r=c.reason.lowercase(Locale.ROOT)
         val difficulty=c.profile.strict.coerceIn(1,5)
-        val pass=score(c)+semantic >= difficulty+2
+        val pass=!vague(r,difficulty) && score(c)+semantic >= difficulty+2
         val request=requested(r)
         val estimate=when {
             Regex("class|meeting|lecture|film|movie|workshop|study").containsMatchIn(r) -> 60

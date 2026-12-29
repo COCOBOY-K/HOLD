@@ -19,6 +19,7 @@ import java.io.ByteArrayOutputStream
         Wide("What’s new",false){whatsNew=true}
         SwitchRow("Check daily for updates",Updates.automatic){Updates.enable(it)}
         Wide("Check for updates",false){Store.scope.launch{Updates.check(true)}}
+        if(Updates.checkedTag.isNotEmpty())Copy("Latest on COCOBOY-K/HOLD - ${Updates.checkedTag}")
         Wide("What is this?  /  Feature guide",false){go("Guide")}
         Wide("Gradual decrease plans",false){go("Plans")}
         Panel {
@@ -51,7 +52,7 @@ import java.io.ByteArrayOutputStream
         Panel {
             Mark(Modifier.width(136.dp),false)
             Px("One question before you scroll.",19,bold=true)
-            Copy("by Kryoto   /   ${BuildConfig.VERSION_NAME}\nFree. No account, ads or subscriptions.")
+            Copy("Made by COCOBOY.K// as a Kryoto community project.   /   ${BuildConfig.VERSION_NAME}\nFree. No account, ads or subscriptions.")
         }
     }
     if(whatsNew)WhatsNew{whatsNew=false}

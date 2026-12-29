@@ -140,15 +140,34 @@ private fun phoneRam():Long{
         }
         ModelTrack(index,!busy){index=it}
         if(active || partial>0L && !ready){
-            val percent=if(active)Tiers.progress else (partial*100/t.bytes).toInt()
-            val n=(percent/5).coerceIn(0,20)
-            Px("["+"#".repeat(n)+".".repeat(20-n)+"] $percent%",16)
+            var bytes by remember(t,active){mutableLongStateOf(partial)}
+            var speed by remember(t,active){mutableLongStateOf(0)}
+            LaunchedEffect(t,active){
+                while(active){
+                    val start=android.os.SystemClock.elapsedRealtime()
+                    kotlinx.coroutines.delay(1000)
+                    val current=t.partial.length()
+                    speed=(current-bytes)*1000/(android.os.SystemClock.elapsedRealtime()-start).coerceAtLeast(1)
+                    bytes=current
+                }
+            }
+            val percent=(bytes*100/t.bytes).toInt().coerceIn(0,100)
+            val n=percent/10
+            Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
+                Telly(if(active)"think" else "sleep",56)
+                Px(if(active)"$percent%" else "Paused  $percent%",21)
+            }
+            BoxWithConstraints(Modifier.fillMaxWidth()){
+                val scale=androidx.compose.ui.platform.LocalDensity.current.fontScale
+                Px("["+"#".repeat(n)+"-".repeat(10-n)+"]",minOf(22,(maxWidth.value/scale/9).toInt().coerceAtLeast(8)),lines=1)
+            }
+            Copy("${bytes/1000000} / ${t.bytes/1000000} MB"+if(speed>0)"  ·  ${speed/1000} KB/s" else "")
             Row(horizontalArrangement=Arrangement.spacedBy(10.dp)){
                 if(active)Action("Pause",Modifier.weight(1f),false){Tiers.pause()}
                 Action("Cancel",Modifier.weight(1f),false){if(active)Tiers.cancel() else Tiers.remove(t)}
             }
         }
-        if(Tiers.lastModel==t.id && Tiers.message.isNotBlank())Copy(Tiers.message)
+        if(!active && Tiers.lastModel==t.id && Tiers.message.isNotBlank())Copy(Tiers.message)
         if(ready){
             Wide(if(chosen==t.id)"Using ${stops[index]}" else "Use ${stops[index]} offline",enabled=!busy && chosen!=t.id){use()}
             Wide("Delete ${t.name}",false,!busy){deleting=true}

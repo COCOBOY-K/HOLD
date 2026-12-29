@@ -56,7 +56,7 @@ object Store {
         }
         if(LocalModel.ready && s.profile.tier=="mid" && !c.getSharedPreferences("permission",0).getBoolean("tierMigrated",false))put(s.copy(profile=s.profile.copy(tier="mini")),false)
         c.getSharedPreferences("permission",0).edit().putBoolean("tierMigrated",true).apply()
-        if(s.passes.any{it.single})put(s.copy(passes=s.passes.filterNot{it.single}),false)
+        visit(null)
         if(s.profile.endpoint=="https://api.openai.com/v1/chat/completions" && s.profile.model=="gpt-4.1-mini" && !Vault.has(s.profile.endpoint))put(s.copy(profile=s.profile.copy(model=FLAGSHIP)),false)
         refreshApps()
     }
@@ -64,7 +64,7 @@ object Store {
         if(next==s) return
         if(s.passes.isNotEmpty() && next.passes!=s.passes) {
             val t=now()
-            val old=s.passes.firstOrNull{Guard.live?.foreground in it.apps && t>=it.until && it !in next.passes}
+            val old=s.passes.firstOrNull{Guard.live?.foreground in it.apps && it.remaining(t)==0L && it !in next.passes}
             if(old!=null) Guard.live?.noteExpiry(old)
         }
         s=next
@@ -102,15 +102,19 @@ object Store {
         val f=s.focus?.advance(t) ?: return
         edit{it.copy(focus=if(f.paused!=null) f.copy(until=t+f.paused,paused=null) else f.copy(paused=f.remaining(t)))}
     }
+    fun visit(pkg:String?){
+        val t=now()
+        if(s.passes.isNotEmpty())put(s.copy(passes=s.passes.map{it.visit(pkg,t)}))
+    }
     fun decide(g:Gate,reason:String,v:Verdict,appeal:Boolean,single:Boolean=false):Access? {
         val t=now()
         val old=s.cooldown(g.pkg,t)
-        if(appeal && old?.appeal==true) return null
+        if(old!=null || s.passes.any{g.pkg in it.apps && it.remaining(t)>0 && (s.focus==null || it.began>=s.focus!!.began)})return null
         val p=s.profile
-        val wait=if(appeal && old!=null) old.until else t+s.cooldownMinutes(g.pkg,t)*MIN
+        val wait=t+s.cooldownMinutes(g.pkg,t)*MIN
         val result=Entry(t,g.pkg,reason,if(v.pass) "Pass" else "Hold",if(v.pass)v.minutes else ceilMinutes(wait-t),p.style,p.strict,v.reply,v.source,appeal)
-        val apps=if(single)setOf(g.pkg) else g.rule?.let{r -> s.effective(t).find{it.key==r.key}?.apps} ?: setOf(g.pkg)
-        val pass=if(v.pass) Access(g.pkg,apps,t,t+v.minutes*MIN,v.minutes,single) else null
+        val apps=setOf(g.pkg)
+        val pass=if(v.pass) Access(g.pkg,apps,t,t+v.minutes*MIN,v.minutes,single,v.minutes*MIN) else null
         val holds=s.holds.filterNot { it.pkg==g.pkg }
         val clean=s.log(result)
         put(if(pass!=null) clean.copy(holds=holds,passes=clean.passes.filterNot{it.pkg==g.pkg}+pass)
@@ -149,7 +153,7 @@ fun validateBackup(raw:String):State {
     require(s.schedules.all { it.key.isNotBlank() && it.title.length<=100 && it.days.isNotEmpty() && it.days.all{d->d in 1..7} && it.from in 0..1439 && it.to in 0..1439 && validApps(it.apps) })
     require(s.favorites.all(::validSetup))
     s.focus?.let{require(validSetup(it.plan) && it.round in 1..it.plan.rounds && it.until in 0..(now()+2*DAY) && (it.paused?:0) in 0..DAY)}
-    require(s.passes.all { it.pkg in it.apps && validApps(it.apps) && it.minutes in 1..1440 && it.until-it.began in 1..DAY })
+    require(s.passes.all { it.pkg in it.apps && validApps(it.apps) && it.minutes in 1..1440 && it.minutes*MIN>=(it.frozen?:0L) && (it.frozen?:0L)>=0 && it.until>=it.began })
     require(s.holds.all{it.pkg.isNotBlank() && it.until>it.began && it.reply.length<=4096 && it.reason.length<=4096 && it.source.length<256})
     require(s.events.all{it.result.isNotBlank() && it.pkg.length<=250 && it.time in 0..(now()+DAY) && it.reason.length<=4096 && it.reply.length<=4096 && it.source.length<=256 && it.style.length<=100})
     require(s.usage.all{(d,m)->LocalDate.parse(d).year in 1970..3000 && m.all{(k,v)->k.length<=250 && v in 0..(DAY+2*60*MIN)}})

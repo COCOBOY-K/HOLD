@@ -29,13 +29,15 @@ internal fun newer(v:String):Boolean{
 }
 data class Update(val version:String,val notes:String,val apk:String)
 object Updates{
-    private const val repo="Threalcocoboy/hold"
+    private const val repo="COCOBOY-K/HOLD"
     private const val jobId=6106
     private val lock=Mutex()
     private val prefs get()=Store.app.getSharedPreferences("updates",Context.MODE_PRIVATE)
     var latest by mutableStateOf<Update?>(null)
         private set
     var automatic by mutableStateOf(prefs.getBoolean("automatic",true))
+        private set
+    var checkedTag by mutableStateOf("")
         private set
     var manual by mutableStateOf<Update?>(null)
     private fun cancelNotice()=Store.app.getSystemService(NotificationManager::class.java).cancel("updates",jobId)
@@ -87,14 +89,14 @@ object Updates{
                 try{JSONObject(conn.inputStream.bufferedReader().use{it.readText()})}finally{conn.disconnect()}
             }
             val available=update(json)
-            if(force)manual=available
+            if(force){manual=available;checkedTag=json.getString("tag_name")}
             if(!automatic){
                 if(force && available==null)msg("You’re up to date")
                 return@withLock
             }
             latest=available
             prefs.edit().putString("release",if(available==null)"" else json.toString()).apply()
-            if(available==null && force)msg("You’re up to date")
+            if(available==null && force)msg("You’re up to date - $repo ${json.optString("tag_name")}")
             if(available!=null)notify(available)
         }catch(e:CancellationException){throw e}
         catch(_:Exception){if(force)msg("Couldn’t check for updates.")}

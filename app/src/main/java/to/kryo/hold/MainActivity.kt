@@ -223,7 +223,7 @@ val why=listOf("Counts foreground time so limits include what you've already use
     val p=Store.s.profile
     if(page==0){
         Column(Modifier.widthIn(max=540.dp).fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=24.dp,vertical=24.dp),horizontalAlignment=Alignment.CenterHorizontally){
-            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Tag("By Kryoto");Tag("01 / 07")}
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Tag("By COCOBOY.K//");Tag("01 / 07")}
             Spacer(Modifier.height(52.dp))
             val hide=LocalIntro.current
             val logoScale by animateFloatAsState(if(hide).73f else 1f,if(motion)spring(.55f,520f) else snap(),label="welcome logo")

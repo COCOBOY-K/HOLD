@@ -12,8 +12,8 @@ val notes=linkedMapOf(
     "Groups" to "Several apps, one clock. Changing feeds won’t buy you time.",
     "Schedules" to "Pick days and hours to close the door. Overnight shifts count too.",
     "Check In" to "Time’s up. Tell Telly what you need, or leave with your dignity.",
-    "Pass" to "A timed visit for one job. Pull the ticket to start. The clock keeps running.",
-    "Hold" to "A little time outside. You get one reply. A convincing one helps.",
+    "Pass" to "A timed visit for one job. Pull the ticket to start. The clock pauses when you leave.",
+    "Hold" to "A little time outside. Wait for the cooldown before checking in again.",
     "Emergency Pass" to "One pausable 24-hour balance per month. Overrides everything. Pause it to save the rest.",
     "Focus" to "Close selected apps for a work session. Telly naps. You do the work.",
     "Quarter popups" to "A small hello at 25%, 50% and 75%. Swipe it away. Telly can take it.",
@@ -22,7 +22,7 @@ val notes=linkedMapOf(
     "Local AI" to "Low is quick, Mid balances speed and judgement, High needs more RAM. Offline rules cover sick days.",
     "API key" to "Your chosen provider judges the reason you send. It may charge you. Rules cover outages.",
     "Both" to "Cloud first, then your local model, then rules. Three chances for a straight answer.",
-    "Evidence" to "Friend sent something? Show the item link. A short Pass ends on leaving. Address claims need a street and number.",
+    "Evidence" to "Friend sent something? Show the item link. A short Pass pauses on leaving. Address claims need a street and number.",
     "Gradual plans" to "Start with what you use. Trim a little each week. Your floor is final, even for Telly."
 )
 @Composable fun Explain(vararg keys:String){
@@ -76,7 +76,10 @@ val notes=linkedMapOf(
         Panel{
             Mark(Modifier.fillMaxWidth(.7f))
             Px("One question before you scroll.",23,bold=true)
-            Tag("By Kryoto  /  ${BuildConfig.VERSION_NAME}")
+            Px("HOLD// ${BuildConfig.VERSION_NAME}",20)
+            Copy("Made by COCOBOY.K// as a Kryoto community project.")
+            val uri=androidx.compose.ui.platform.LocalUriHandler.current
+            Wide("GitHub releases",false){uri.openUri("https://github.com/COCOBOY-K/HOLD/releases/")}
             Telly("dance",100)
         }
     }

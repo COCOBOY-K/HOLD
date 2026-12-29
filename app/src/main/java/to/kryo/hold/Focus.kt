@@ -14,7 +14,7 @@ import androidx.compose.ui.unit.*
     val s=Store.s
     val t=LocalTimeNow.current
     val c=LocalContext.current
-    var names by rememberSaveable{mutableStateOf(s.apps().toTypedArray())}
+    var names by rememberSaveable{mutableStateOf((s.focusApps?:s.apps()).toTypedArray())}
     var duration by rememberSaveable{mutableStateOf("25")}
     var rest by rememberSaveable{mutableStateOf("5")}
     var rounds by rememberSaveable{mutableStateOf("4")}
@@ -67,6 +67,8 @@ import androidx.compose.ui.unit.*
             Field(title,"Favourite name",max=60){title=it}
             Wide("Save favourite",false,valid && title.isNotBlank()){Store.edit{it.copy(favorites=it.favorites.filterNot{a->a.name==plan.name}+plan)};msg("Favourite saved")}
         }
+        Wide("All limited apps",false){names=s.apps().toTypedArray()}
+        LaunchedEffect(names.toSet()){Store.edit{it.copy(focusApps=names.toSet())}}
         AppPicker(names.toSet()){names=it.toTypedArray()}
     }
 }

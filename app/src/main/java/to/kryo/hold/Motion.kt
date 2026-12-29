@@ -83,12 +83,20 @@ fun buzz(view:View,style:Pulse=Pulse.Tick){
     val on=motion
     Row(Modifier.clearAndSetSemantics{contentDescription=text},verticalAlignment=Alignment.CenterVertically){
         text.forEachIndexed{i,d->
-            key(text.length,i) {
-                val a=reveal(d,246)
-                var last by remember{mutableStateOf(d)}
+            key(text.length-i) {
+                FlipCell(d,size,color,on)
+            }
+        }
+    }
+}
+@Composable private fun FlipCell(d:Char,size:Int,color:Color,on:Boolean){
                 var old by remember{mutableStateOf(d)}
-                SideEffect{if(last!=d){old=last;last=d}}
-                val flip=on && d!=':' && old!=d
+                val a=remember(d){Animatable(if(old==d || !on)1f else 0f)}
+                LaunchedEffect(d,on){
+                    if(on && d!=old)a.animateTo(1f,tween(220))
+                    old=d
+                }
+                val flip=on && d.isDigit() && old!=d
                 Box(Modifier.width((size*(if(d==':')0.36f else 0.65f)).sp.toDpLocal()),contentAlignment=Alignment.Center){
                     if(flip)Digit(old,size,color,Modifier.graphicsLayer{
                         alpha=if(a.value<.5f)1f else 0f
@@ -98,9 +106,6 @@ fun buzz(view:View,style:Pulse=Pulse.Tick){
                         if(flip){alpha=if(a.value>=.5f)1f else 0f;rotationX=min(1f,2-2*a.value)*90}
                     })
                 }
-            }
-        }
-    }
 }
 @Composable private fun Digit(d:Char,size:Int,color:Color,m:Modifier){
     androidx.compose.material3.Text(d.toString(),m,color=color,fontFamily=pixel,fontSize=size.sp,lineHeight=(size*1.14).sp,softWrap=false,maxLines=1)

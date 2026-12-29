@@ -179,11 +179,9 @@ class Guard:AccessibilityService() {
         recent=null
     }
     fun resetTime(){since=now()}
-    fun reset(){clearWindows();foreground=null;since=0;launching=null}
+    fun reset(){Store.visit(null);clearWindows();foreground=null;since=0;launching=null}
     private fun endVisit(next:String?){
-        val old=foreground?:return
-        if(old==next)return
-        if(Store.s.passes.any{it.pkg==old && it.single})Store.edit{s->s.copy(passes=s.passes.filterNot{it.single && it.pkg==old})}
+        Store.visit(next)
     }
     fun account(t:Long=now()) {
         val p=foreground ?:return
@@ -220,6 +218,7 @@ class Guard:AccessibilityService() {
     }
     fun check() {
         val t=now()
+        Store.visit(foreground.takeIf{userPresent && !getSystemService(KeyguardManager::class.java).isKeyguardLocked})
         val before=Store.s
         val s=before.tick(t)
         if(s!=before) Store.put(s)
@@ -249,14 +248,18 @@ class Guard:AccessibilityService() {
         if(Settings.canDrawOverlays(this) && window.show{chat->
             pauseMedia()
             job.launch{
-                delay(240)
+                delay(if(chat || Store.s.reduced)240 else 1920)
                 if(menu!==window)return@launch
-                dismissMenu()
                 if(foreground!=p || !canEnforce(this@Guard) || !userPresent || Store.s.emergency.active(now()))return@launch
-                if(chat)present(gate.copy(directChat=true))
+                if(chat){dismissMenu();present(gate.copy(directChat=true))}
                 else{
                     Store.gate=null
-                    performGlobalAction(GLOBAL_ACTION_HOME)
+                    account()
+                    if(performGlobalAction(GLOBAL_ACTION_HOME)){
+                        foreground=null
+                        recent=null
+                    }
+                    dismissMenu()
                 }
             }
         })menu=window
@@ -290,6 +293,7 @@ class Guard:AccessibilityService() {
         if(live===this){
             account()
             clearWindows()
+            Store.visit(null)
             live=null
             runCatching{unregisterReceiver(screen)}
             job.cancel()

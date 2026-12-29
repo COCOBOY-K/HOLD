@@ -44,16 +44,16 @@ object LiveTimers{
         if(posted.remove(key)!=null)manager.cancel(key,number)
     }
     fun leave()=clear(usage)
-    private fun post(key:String,title:String,line:String,until:Long,value:Long,total:Long,command:String="",pkg:String="",began:Long=0){
+    private fun post(key:String,title:String,line:String,until:Long,value:Long,total:Long,command:String="",pkg:String="",began:Long=0,paused:Boolean=false){
         val time=SystemClock.elapsedRealtime()
-        if(time-(posted[key]?:-1001L)<1000L)return
-        val remain=until-now()
+        if(command!="end" && time-(posted[key]?:-1001L)<1000L)return
+        val remain=if(paused)value else until-now()
         if(remain<=0 || !notices(c)){clear(key);return}
         val builder=NotificationCompat.Builder(c,"live").setSmallIcon(R.drawable.door).setContentTitle(title).setContentText(line)
             .setOngoing(true).setOnlyAlertOnce(true).setSilent(true).setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
-            .setWhen(until).setShowWhen(true).setUsesChronometer(true).setChronometerCountDown(true)
+            .setWhen(until).setShowWhen(!paused).setUsesChronometer(!paused).setChronometerCountDown(!paused)
             .setContentIntent(mainPending(c)).setProgress(1000,(value.coerceIn(0L,total)*1000/total.coerceAtLeast(1)).toInt(),false)
-            .setTimeoutAfter(if(key==usage)minOf(4200L,remain) else remain)
+            .setTimeoutAfter(if(paused)0L else if(key==usage)minOf(4200L,remain) else remain)
             .setCategory(NotificationCompat.CATEGORY_STOPWATCH)
         if(Build.VERSION.SDK_INT>=36)builder.setRequestPromotedOngoing(true)
         if(command!=""){
@@ -68,10 +68,10 @@ object LiveTimers{
         val t=now()
         val active=mutableSetOf<String>()
         val e=s.emergency
-        for(p in s.passes)if(p.until>t){
+        for(p in s.passes)if(p.remaining(t)>0){
             val key="hold.pass.${p.pkg}.${p.began}"
             active.add(key)
-            post(key,"${label(p.pkg)} · ${p.minutes} min Pass","Until ${clock(p.until)}",p.until,p.until-t,p.minutes*MIN,"end",p.pkg,p.began)
+            post(key,"${label(p.pkg)} - ${p.minutes} min Pass",if(p.frozen!=null)"Paused - ${left(p.frozen)} left" else "Pass active",p.until,p.remaining(t),p.minutes*MIN,"end",p.pkg,p.began,p.frozen!=null)
         }
         if(e.active(t)){
             val end=minOf(t+e.balance(t),start(YearMonth.from(local(t)).plusMonths(1).atDay(1)))
@@ -84,9 +84,9 @@ object LiveTimers{
     }
     fun limited(pkg:String,s:State,rule:Limit,used:Long,t:Long){
         val total=rule.minutes*MIN
-        if(!s.liveUsage || used>=total || s.emergency.active(t) || s.passes.any{pkg in it.apps && it.until>t})return leave()
-        val bars=(1..4).joinToString(" "){if(used*4>=total*it)"■" else "□"}
-        val title=if(rule.apps.size>1)"${label(pkg)} · ${rule.title}" else label(pkg)
-        post(usage,"$title · remaining","$bars   ${left(used)} / ${left(total)}${if(rule.apps.size>1)" shared" else ""}",t+total-used,used,total)
+        if(!s.liveUsage || used>=total || s.emergency.active(t) || s.passes.any{pkg in it.apps && it.remaining(t)>0})return leave()
+        val bars="${used*100/total}% used"
+        val title=if(rule.apps.size>1)"${label(pkg)} - ${rule.title}" else label(pkg)
+        post(usage,"$title - remaining","$bars   ${left(used)} / ${left(total)}${if(rule.apps.size>1)" shared" else ""}",t+total-used,used,total)
     }
 }

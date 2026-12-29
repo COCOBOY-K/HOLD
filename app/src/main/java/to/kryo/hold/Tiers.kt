@@ -67,7 +67,7 @@ object Tiers {
             Store.app.getSystemService(ActivityManager::class.java).getMemoryInfo(m)
             if(m.lowMemory || m.availMem<t.bytes*3/4)return null
             val task=if(chat)"Give one brief helpful reflection. No decisions." else """Permit bounded purposeful tasks and hold aimless scrolling. Return only JSON like {"decision":"pass","minutes":5,"reply":"Five minutes. Then out."} or {"decision":"hold","minutes":0,"reply":"The feed can wait."} Choose appropriate minutes. No markdown."""
-            val prompt="You are Telly, a ${p.style} screen-time coach. Strictness ${p.strict}/5. $task User data: "+Store.gson.toJson(input.take(480))+(if(t.id=="low")" /no_think" else "")
+            val prompt="You are Telly, a ${p.style} screen-time coach. Strictness ${p.strict}/5. ${Rules.instruction}$task User data: "+Store.gson.toJson(input.take(480))+(if(t.id=="low")" /no_think" else "")
             return withContext(NonCancellable){
                 val model=Llama.loadModel(t.file.absolutePath,LlamaConfig(1024,3,0,.2f,.9f,40,42))
                 try{

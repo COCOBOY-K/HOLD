@@ -65,7 +65,7 @@ fun validatedTime(pkg:String,url:String):Int? {
                 "Chat"->CheckIn(g,activity){exit()}
                 else->Box(Modifier.fillMaxSize().background(if(dark)Color(0xff050505) else Color.White)){
                     Box(Modifier.align(Alignment.Center).padding(24.dp)){
-                        TypeLine(lines[(g.whenOpened/1000%lines.size).toInt()],24,290,510)
+                        TypeLine(lines.last(),24,290,510)
                     }
                     Box(Modifier.align(Alignment.BottomEnd).padding(23.dp)){Telly("wave",76)}
                 }
@@ -122,7 +122,7 @@ fun validatedTime(pkg:String,url:String):Int? {
 }
 @Composable fun Composer(value:String,placeholder:String,onChange:(String)->Unit,submit:()->Unit){
     val ink=fg
-    val enabled=value.isNotBlank()
+    val enabled=value.isNotBlank() || placeholder=="Your reason"
     val scale by animateFloatAsState(if(enabled)1f else .78f,if(motion)spring(.45f,480f)else snap(),label="send")
     Row(Modifier.fillMaxWidth().clip(cardShape).background(card).border(1.dp,edge,cardShape).padding(7.dp),
         verticalAlignment=Alignment.CenterVertically){

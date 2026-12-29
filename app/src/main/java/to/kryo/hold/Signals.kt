@@ -54,7 +54,7 @@ object Signals {
         ids=active
         val alarm=c.getSystemService(AlarmManager::class.java)
         val pending=PendingIntent.getBroadcast(c,1,Intent(c,Wake::class.java).setAction("to.kryo.hold.tick"),flags)
-        val deadlines=s.passes.map{it.until}+s.holds.map{it.until}+listOfNotNull(s.focus?.takeIf{it.paused==null}?.until,
+        val deadlines=s.passes.filter{it.frozen==null}.map{it.until}+s.holds.map{it.until}+listOfNotNull(s.focus?.takeIf{it.paused==null}?.until,
             if(e.active(t))minOf(t+e.balance(t),nextMonth) else null,if(s.ready)start(day(t).plusDays(1)) else null)
         val next=deadlines.filter{it>t}.minOrNull()
         if(next!=null)alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,next,pending) else alarm.cancel(pending)

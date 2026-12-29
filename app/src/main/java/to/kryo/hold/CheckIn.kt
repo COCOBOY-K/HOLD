@@ -147,7 +147,7 @@ import kotlinx.coroutines.*
         scope.launch{delay(120);if(live)scroll.animateScrollTo(0) else scroll.scrollTo(0)}
     }
     fun submit(){
-        if(busy)return
+        if(busy || Store.s.cooldown(g.pkg,now())!=null || verdict!=null)return
         keyboard?.hide()
         if(need!=Need.None){
             val text=proof.trim()
@@ -158,12 +158,19 @@ import kotlinx.coroutines.*
                 val minutes=validatedTime(g.pkg,text)
                 if(minutes==null){issue="Use a direct HTTPS item link that ${label(g.pkg)} can open. Home and feed links don't count.";return}
                 item=text
-                done(Verdict(true,minutes,"$minutes minutes for this one item. Leaving the app ends the Pass.","On-device · app link"))
+                done(Verdict(true,minutes,"$minutes minutes for this one item. Leaving pauses the Pass.","On-device · app link"))
             }
             return
         }
         val reason=draft.trim()
-        if(reason.isBlank())return
+        val time=now()
+        val spam=Store.s.spam(g.pkg,reason,time)
+        Store.edit{it.log(Entry(time,g.pkg,reason,"Attempt"))}
+        if(spam || Rules.vague(reason,p.strict)){
+            sent=reason
+            done(Verdict(false,0,if(spam)"Take a break. Give me one clear reason next time." else "Tell me the specific task next time.","Local rules"))
+            return
+        }
         val prior=sent
         sent=reason
         draft=""
@@ -200,7 +207,7 @@ import kotlinx.coroutines.*
         else if(need!=Need.None){
             val address=need==Need.Address
             TypeLine(if(address)"Show me the address." else "Show me.",24)
-            Copy(if(address)"Paste the relevant line only. It stays here." else "Paste the item link. Checked on your phone. The timer ends on leaving. Android can't restrict scrolling inside the app.")
+            Copy(if(address)"Paste the relevant line only. It stays here." else "Paste the item link. Checked on your phone. The timer pauses on leaving. Android can't restrict scrolling inside the app.")
             Composer(proof,if(address)"Street and number" else "Paste item link",{proof=it;issue=""},::submit)
             Wide("I don't have it",false){keyboard?.hide();done(Proof.denied())}
         }else if(shown==null || editing){
@@ -229,7 +236,7 @@ import kotlinx.coroutines.*
                 }
             }
             if(!shown.pass)Wide("Done",click=exit)
-            if(!argued && cooldown?.appeal!=true)Wide("Reply once",false){editing=true;item=""}
+
         }
         if(!busy)EmergencyCard{activity.release(g.pkg)}
     }

@@ -199,7 +199,7 @@ class HeadsUp(private val g:Guard) {
         val rule=s.effective(t).filter{p in it.apps}.minByOrNull{it.minutes*MIN-it.used(totals)}?:return clear()
         val used=rule.used(totals)
         LiveTimers.limited(p,s,rule,used,t)
-        if(s.passes.any{p in it.apps && it.until>t})return clear()
+        if(s.passes.any{p in it.apps && it.remaining(t)>0})return clear()
         val mark=threshold(used,rule.minutes)
         if(mark.seconds<=0 || s.emergency.active(t))return clear()
         if(mark.quarter>0 && (s.milestoneDay!=day(t).toString() || (s.milestones[p]?:0)<mark.quarter)){

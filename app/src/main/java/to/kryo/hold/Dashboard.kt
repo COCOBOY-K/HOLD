@@ -27,7 +27,7 @@ import kotlin.math.*
     Panel {
         Explain("Emergency Pass")
         Tag("Emergency Pass  /  ${e.label(t)}")
-        Px(left(e.balance(t)),30,bold=true)
+        Flap(left(e.balance(t)),30,fg)
         Copy("24 hours each month. Overrides every limit and Focus. Resets ${next.format(DateTimeFormatter.ofPattern("d MMM yyyy",Locale.US))}.")
         if(e.balance(t)>0) Wide(action,false){
             if(e.active(t))Store.edit{it.emergencyToggle(now())} else confirm=true
@@ -79,10 +79,10 @@ import kotlin.math.*
         s.passes.forEach{p->Panel {
             Tag("Pass  /  ${label(p.pkg)}")
             Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(14.dp)){
-                ProgressRing((p.until-t).toFloat()/(p.minutes*MIN),fg)
-                Flap(left(p.until-t),26,fg)
+                ProgressRing((p.remaining(t)).toFloat()/(p.minutes*MIN),fg)
+                Flap(left(p.remaining(t)),26,fg)
             }
-            Copy("${p.minutes} min · Until ${clock(p.until)}")
+            Copy(if(p.frozen!=null)"Paused · resumes in ${label(p.pkg)}" else "${p.minutes} min · Until ${clock(p.until)}")
             if(focus?.blocks(p.pkg,t)==true && p.began<focus.began) Copy("Focus takes priority.")
             Wide("End Pass",false){Store.edit{it.copy(passes=it.passes-p)}}
         }}
