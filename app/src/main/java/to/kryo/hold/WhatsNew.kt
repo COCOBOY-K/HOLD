@@ -10,8 +10,8 @@ import androidx.compose.ui.window.Dialog
 
 private val highlights=listOf(
     "Made by COCOBOY.K// as a Kryoto community project.",
-    "Exit and Back wait for the goodbye animation, then return home.",
-    "Closing the overlay no longer counts as reopening the limited app."
+    "Update checks now try GitHub’s release page if the API is unavailable.",
+    "A failed check no longer delays retries for a full day."
 )
 
 @Composable fun WhatsNew(onClose:()->Unit){

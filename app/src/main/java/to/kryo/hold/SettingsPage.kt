@@ -18,7 +18,12 @@ import java.io.ByteArrayOutputStream
         Head("Settings",::previous)
         Wide("What’s new",false){whatsNew=true}
         SwitchRow("Check daily for updates",Updates.automatic){Updates.enable(it)}
-        Wide("Check for updates",false){Store.scope.launch{Updates.check(true)}}
+        Wide(if(Updates.checking)"Checking..." else "Check for updates",false,!Updates.checking){Store.scope.launch{Updates.check(true)}}
+        if(Updates.manualError){
+            Copy("GitHub is unreachable. Check your connection or open Releases directly.")
+            val uri=androidx.compose.ui.platform.LocalUriHandler.current
+            Wide("Open Releases",false){runCatching{uri.openUri("https://github.com/COCOBOY-K/HOLD/releases/")}}
+        }
         if(Updates.checkedTag.isNotEmpty())Copy("Latest on COCOBOY-K/HOLD - ${Updates.checkedTag}")
         Wide("What is this?  /  Feature guide",false){go("Guide")}
         Wide("Gradual decrease plans",false){go("Plans")}

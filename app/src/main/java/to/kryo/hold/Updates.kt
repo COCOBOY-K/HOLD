@@ -60,46 +60,98 @@ object Updates{
         }
     }
     }
-    private fun update(json:JSONObject):Update?{
+    var checking by mutableStateOf(false)
+        private set
+    var manualError by mutableStateOf(false)
+        private set
+    private const val releases="https://github.com/$repo/releases"
+    private fun pageNotes(tag:String):String{
+        val conn=URL("$releases/tag/$tag").openConnection() as java.net.HttpURLConnection
+        conn.connectTimeout=5000
+        conn.readTimeout=7000
+        conn.setRequestProperty("User-Agent","HOLD-Android/${BuildConfig.VERSION_NAME}")
+        try{
+            val html=conn.inputStream.bufferedReader().use{it.readText()}
+            val body=html.substringAfter("data-test-selector=\"body-content\"","")
+                .substringAfter('>',"").substringBefore("</div>").take(24000)
+            val summary=html.substringAfter("property=\"og:description\" content=\"","").substringBefore('"')
+            return android.text.Html.fromHtml(body.ifBlank{summary},android.text.Html.FROM_HTML_MODE_COMPACT)
+                .toString().trim().take(8000)
+        }finally{conn.disconnect()}
+    }
+    private fun request(url:String,redirect:Boolean=false):JSONObject{
+        val conn=URL(url).openConnection() as java.net.HttpURLConnection
+        conn.connectTimeout=8500
+        conn.readTimeout=12000
+        conn.useCaches=false
+        conn.instanceFollowRedirects=!redirect
+        conn.setRequestProperty("User-Agent","HOLD-Android/${BuildConfig.VERSION_NAME}")
+        conn.setRequestProperty("Cache-Control","no-cache")
+        try{
+            if(redirect){
+                require(conn.responseCode in 301..308)
+                val location=URL(URL(url),conn.getHeaderField("Location")).toString()
+                require(location.startsWith("$releases/tag/",true))
+                val tag=location.substringAfterLast('/')
+                require(parts(tag)!=null)
+                val notes=if(newer(tag))runCatching{pageNotes(tag)}.getOrDefault("") else ""
+                return JSONObject().put("tag_name",tag).put("fallback",true).put("body",notes)
+            }
+            conn.setRequestProperty("Accept","application/vnd.github+json")
+            require(conn.responseCode==200)
+            val json=JSONObject(conn.inputStream.bufferedReader().use{it.readText()})
+            require(parts(json.getString("tag_name"))!=null)
+            return json
+        }finally{conn.disconnect()}
+    }
+    private fun update(json:JSONObject,manualCheck:Boolean=false):Update?{
         val tag=json.getString("tag_name")
         if(!newer(tag))return null
-        val assets=json.getJSONArray("assets")
-        val prefix="https://github.com/$repo/releases/download/$tag/"
-        for(i in 0 until assets.length()){
-            val link=assets.getJSONObject(i).optString("browser_download_url")
+        val assets=json.optJSONArray("assets")
+        val prefix="$releases/download/$tag/"
+        val notes=json.optString("body").take(8000)
+        if(assets!=null)for(i in 0 until assets.length()){
+            val link=assets.optJSONObject(i)?.optString("browser_download_url")?:continue
             if(link.startsWith(prefix,true) && link.endsWith(".apk",true))
-                return Update(tag.removePrefix("v"),json.optString("body").take(8000),link)
+                return Update(tag.removePrefix("v"),notes,link)
         }
-        return null
+        // Manual checks can open the release notes even before an APK is attached.
+        if(!manualCheck && !json.optBoolean("fallback"))return null
+        return Update(tag.removePrefix("v"),notes,"$releases/tag/$tag")
     }
     suspend fun check(force:Boolean=false)=lock.withLock{
         if(!force && !automatic)return@withLock
-        if(!force && latest==null)latest=runCatching{update(JSONObject(prefs.getString("release","").orEmpty()))}.getOrNull()
-        if(!force && now()-prefs.getLong("checked",0) in 0 until DAY){
+        if(!force && now()-prefs.getLong("success",0) in 0 until DAY){
+            if(latest==null)latest=runCatching{update(JSONObject(prefs.getString("release","").orEmpty()))}.getOrNull()
             latest?.let{runCatching{notify(it)}}
             return@withLock
         }
-        prefs.edit().putLong("checked",now()).apply()
+        if(!force && now()-prefs.getLong("attempt",0) in 0 until 15*MIN)return@withLock
+        prefs.edit().putLong("attempt",now()).apply()
+        checking=true
+        if(force){manualError=false;checkedTag=""}
         try{
             val json=withContext(Dispatchers.IO){
-                val conn=URL("https://api.github.com/repos/$repo/releases/latest").openConnection() as java.net.HttpURLConnection
-                conn.connectTimeout=6000
-                conn.readTimeout=6000
-                conn.setRequestProperty("Accept","application/vnd.github+json")
-                try{JSONObject(conn.inputStream.bufferedReader().use{it.readText()})}finally{conn.disconnect()}
+                try{request("https://api.github.com/repos/$repo/releases/latest")}
+                catch(e:Exception){
+                    ensureActive()
+                    request("$releases/latest",true)
+                }
             }
+            val tag=json.getString("tag_name")
+            if(force){
+                checkedTag=tag
+                manual=update(json,true)
+                if(!newer(tag))msg("You’re up to date")
+            }
+            if(!automatic)return@withLock
             val available=update(json)
-            if(force){manual=available;checkedTag=json.getString("tag_name")}
-            if(!automatic){
-                if(force && available==null)msg("You’re up to date")
-                return@withLock
-            }
             latest=available
-            prefs.edit().putString("release",if(available==null)"" else json.toString()).apply()
-            if(available==null && force)msg("You’re up to date - $repo ${json.optString("tag_name")}")
-            if(available!=null)notify(available)
+            prefs.edit().putLong("success",now()).putString("release",if(available==null)"" else json.toString()).apply()
+            runCatching{if(available==null)cancelNotice() else notify(available)}
         }catch(e:CancellationException){throw e}
-        catch(_:Exception){if(force)msg("Couldn’t check for updates.")}
+        catch(_:Exception){if(force)manualError=true}
+        finally{checking=false}
     }
     private fun notify(update:Update){
         val c=Store.app
