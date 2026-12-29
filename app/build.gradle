@@ -9,8 +9,8 @@ android {
         applicationId = 'to.kryo.hold'
         minSdk = 26
         targetSdk = 37
-        versionCode = 8
-        versionName = '0.6'
+        versionCode = 9
+        versionName = '0.7'
         testInstrumentationRunner = 'androidx.test.runner.AndroidJUnitRunner'
         ndk { abiFilters 'arm64-v8a', 'x86_64', 'armeabi-v7a' }
     }
