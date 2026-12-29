@@ -46,7 +46,7 @@ class LimitWindow(private val service:Guard,val gate:Gate):SavedStateRegistryOwn
                 HoldTheme(dark){
                     Box(Modifier.fillMaxSize().background(bg).safeDrawingPadding()){
                         WaveHost(if(bye)"Bye" else "Menu",{null},{}){page->
-                            if(page=="Menu")LimitMenu(gate,{choose(true)},{choose(false)})
+                            if(page=="Menu")LimitMenu(gate,{choose(true)},{choose(false)}){service.check()}
                             else Box(Modifier.fillMaxSize().background(bg)){
                                 LaunchedEffect(Unit){
                                     // Start timing only once the goodbye page is actually drawn.

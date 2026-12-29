@@ -44,7 +44,7 @@ private fun estimate(p:Taper,d:Long):String{
             Px(p.title,21,bold=true)
             Copy(p.line(s,d),color=fg)
             if(p.baseline>0){
-                if(p.paused==null)Copy("${p.streak(s,d)} days within limit · ${estimate(p,d)}")
+                if(p.paused==null)Copy("${estimate(p,d)}")
                 if(insights)PlanHistory(p,s,d)
             }
         }
@@ -76,7 +76,6 @@ private fun estimate(p:Taper,d:Long):String{
     LaunchedEffect(today){WeekData.load(true)}
     Form{
         Head("Gradual decrease",::previous)
-        Explain("Gradual plans","Groups")
         if(!usagePermission(Store.app)){
             Copy("Usage Access is off. Telly can’t measure progress.")
             Wide("Permissions",false){go("Permissions")}

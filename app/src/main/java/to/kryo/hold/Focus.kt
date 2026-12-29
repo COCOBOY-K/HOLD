@@ -30,7 +30,6 @@ import androidx.compose.ui.unit.*
     }
     Form {
         Head("Focus",::previous)
-        Explain("Focus")
         if(s.focus!=null){Wide("Return to session"){go("Session")};return@Form}
         if(!canEnforce(c))Panel{Px("Not protecting yet",21,bold=true);Copy("Grant Usage Access and connect Accessibility before starting.");Wide("Permissions"){go("Permissions")}}
         if(s.emergency.active(t))Panel{Px("Emergency Pass is active",21,bold=true);Copy("It overrides Focus. Pause it to restore blocking.");Wide("Pause Emergency Pass"){Store.edit{it.emergencyToggle(now())}}}
@@ -102,7 +101,11 @@ import androidx.compose.ui.unit.*
 
         val safeControls=WindowInsets.systemBarsIgnoringVisibility.union(WindowInsets.displayCutout)
         Box(Modifier.fillMaxSize().windowInsetsPadding(safeControls).padding(horizontal=14.dp,vertical=10.dp)){
-            FocusSessionView(f,t,s.selectedFocusView(),status,{showApps=true},{confirm=true})
+            Column(Modifier.fillMaxSize()){
+            if(s.coach && f.coachAt(t)){
+                Box(Modifier.align(Alignment.CenterHorizontally).background(Color.Black,cardShape).padding(10.dp)){Px(coaching(s.profile.style),16,Color.White,center=true)}
+            }
+            Box(Modifier.weight(1f)){FocusSessionView(f,t,s.selectedFocusView(),status,{showApps=true},{confirm=true})}}
         }
     }
     if(confirm)Confirm("End Focus?","Protected time will stop now. Your daily limits still apply.","End early",{confirm=false;go("Session")}){Store.stopFocus();go("Today")}

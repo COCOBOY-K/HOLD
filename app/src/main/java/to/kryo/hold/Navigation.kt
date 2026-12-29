@@ -20,29 +20,33 @@ val tabs=listOf("Today","Limits","Insights","Ask Telly")
 object Navigation {
     var replay by mutableIntStateOf(0)
     var repeatTab by mutableStateOf("")
-    var returnTo="Ask Telly"
+    val parents=mutableMapOf<String,String>()
+}
+@Composable fun SettingsShortcut(){
+    Action("Settings",primary=false,small=true){go("Settings")}
 }
 fun go(screen:String){
-    if(screen=="Brain")Navigation.returnTo=if(Store.route in listOf("Settings","Menu"))Store.route else "Ask Telly"
+    val from=Store.route
+    if(from==screen)return
+    if(screen in tabs)Navigation.parents.clear()
+    else if(from in tabs || from in listOf("Settings","Plans"))Navigation.parents[screen]=from
     Store.route=screen
 }
-fun parentOf(r:String)=when(r){
-    "Brain"->Navigation.returnTo
-    "Memory","Chat"->"Ask Telly"
-    "Permissions","Data","Guide"->"Settings"
-    "Plans","About","Settings"->"Menu"
-    "New limit","Edit limit","Schedule"->"Limits"
+fun parentOf(r:String)=Navigation.parents[r]?:when(r){
+    "Brain","Memory","Chat"->"Ask Telly"
+    "Permissions","Data","About"->"Settings"
+    "Plans","New limit","Edit limit","Schedule"->"Limits"
     else ->"Today"
 }
-fun previous()=go(parentOf(Store.route))
+fun previous(){Store.route=parentOf(Store.route)}
 
 @Composable fun Deck(a:MainActivity) {
     var step by rememberSaveable{mutableIntStateOf(0)}
-    var overlaySkipped by rememberSaveable{mutableStateOf(false)}
+    var waived by rememberSaveable{mutableIntStateOf(0)}
     val ready=Store.s.ready
     val current=if(ready)Store.route else "Setup$step"
     fun select(route:String){
-        if(route.startsWith("Setup"))step=route.drop(5).toInt() else go(route)
+        if(route.startsWith("Setup"))step=route.drop(5).toInt() else if(route==parentOf(current))previous() else go(route)
     }
     fun adjacent(dir:Int):String? {
         val i=tabs.indexOf(current)
@@ -50,8 +54,8 @@ fun previous()=go(parentOf(Store.route))
         if(current=="Ready")return null
         if(ready)return if(dir==1)parentOf(current) else null
         val next=step-dir
-        if(next !in 0..6)return null
-        if(dir<0 && (step==1 || step==2 || step==3 && with(Store.s.profile){style.isEmpty() || name.isBlank() || strict==0}))return null
+        if(next !in 0..7)return null
+        if(dir<0 && (step==2 || step==3 || step==4 && with(Store.s.profile){style.isEmpty() || name.isBlank() || strict==0}))return null
         return "Setup$next"
     }
     BackHandler(if(ready)current!="Today" else step>0){
@@ -65,10 +69,10 @@ fun previous()=go(parentOf(Store.route))
                 val padding=if(immersive)Modifier else Modifier.windowInsetsPadding(pageInsets).imePadding()
                 Box(Modifier.fillMaxSize().then(padding),contentAlignment=Alignment.TopCenter){
                 if(r.startsWith("Setup"))Onboarding(a,r.drop(5).toInt(),{step=it},{skipped->
-                    overlaySkipped=skipped
-                    step=2
+                    waived=skipped
+                    step=3
                 }){
-                    if(!AccessPath.verify(4) && !overlaySkipped)step=1
+                    if((missingRequired() and waived.inv())!=0)step=2
                     else{
                         step=0
                         go(if(Store.s.reduced)"Today" else "Ready")
@@ -85,9 +89,7 @@ fun previous()=go(parentOf(Store.route))
                         "Chat"->Chat()
                         "Brain"->Form {Head("AI settings",::previous);BrainEditor()}
                         "Memory"->Memory()
-                        "Menu"->MainMenu()
                         "About"->AboutPage()
-                        "Guide"->Guide()
                         "Plans"->Plans()
                         "Settings"->SettingsPage()
                         "Data"->DataPage()

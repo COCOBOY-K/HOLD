@@ -16,17 +16,6 @@ import java.io.ByteArrayOutputStream
     var whatsNew by remember{mutableStateOf(false)}
     Form {
         Head("Settings",::previous)
-        Wide("What’s new",false){whatsNew=true}
-        SwitchRow("Check daily for updates",Updates.automatic){Updates.enable(it)}
-        Wide(if(Updates.checking)"Checking..." else "Check for updates",false,!Updates.checking){Store.scope.launch{Updates.check(true)}}
-        if(Updates.manualError){
-            Copy("GitHub is unreachable. Check your connection or open Releases directly.")
-            val uri=androidx.compose.ui.platform.LocalUriHandler.current
-            Wide("Open Releases",false){runCatching{uri.openUri("https://github.com/COCOBOY-K/HOLD/releases/")}}
-        }
-        if(Updates.checkedTag.isNotEmpty())Copy("Latest on COCOBOY-K/HOLD - ${Updates.checkedTag}")
-        Wide("What is this?  /  Feature guide",false){go("Guide")}
-        Wide("Gradual decrease plans",false){go("Plans")}
         Panel {
             Tag("Protection")
             val missing=missing(Store.app)
@@ -34,6 +23,10 @@ import java.io.ByteArrayOutputStream
             if(missing!=null)Copy("Needed · $missing")
             Wide("Permissions",false){go("Permissions")}
         }
+        Wide("Backup & data",false){go("Data")}
+        Wide("About HOLD//",false){go("About")}
+        Wide("What’s new",false){whatsNew=true}
+        PassOptions()
         Panel {
             Tag("Appearance")
             Chips(listOf("System","Light","Dark"),{s.theme==it}){v->Store.edit{it.copy(theme=v)}}
@@ -47,18 +40,15 @@ import java.io.ByteArrayOutputStream
             FocusViewPicker()
         }
         OverlayAccess(true)
-        EmergencyCard()
-        Panel {
-            Tag("AI & privacy")
-            Copy("Usage stays on your phone. The cloud receives your reason or chat message, personality, strictness and the context you approve. Local mode sends none of this.")
-            Wide("AI settings   /   ${s.profile.brain}",false){go("Brain")}
-            Wide("Backup & data",false){go("Data")}
+        Tag("Updates")
+        SwitchRow("Check daily for updates",Updates.automatic){Updates.enable(it)}
+        Wide(if(Updates.checking)"Checking..." else "Check for updates",false,!Updates.checking){Store.scope.launch{Updates.check(true)}}
+        if(Updates.manualError){
+            Copy("GitHub is unreachable. Check your connection or open Releases directly.")
+            val uri=androidx.compose.ui.platform.LocalUriHandler.current
+            Wide("Open Releases",false){runCatching{uri.openUri("https://github.com/COCOBOY-K/HOLD/releases/")}}
         }
-        Panel {
-            Mark(Modifier.width(136.dp),false)
-            Px("One question before you scroll.",19,bold=true)
-            Copy("Made by COCOBOY.K// as a Kryoto community project.   /   ${BuildConfig.VERSION_NAME}\nFree. No account, ads or subscriptions.")
-        }
+        if(Updates.checkedTag.isNotEmpty())Copy("Latest on COCOBOY-K/HOLD - ${Updates.checkedTag}")
     }
     if(whatsNew)WhatsNew{whatsNew=false}
 }

@@ -186,8 +186,8 @@ val LocalTimeNow=compositionLocalOf { now() }
         drawImage(img,srcOffset=IntOffset(0,frame*48),srcSize=IntSize(48,48),dstSize=IntSize(this.size.width.roundToInt(),this.size.height.roundToInt()),filterQuality=FilterQuality.None)
     }
 }
-private data class MarkPart(val kind:String,val attrs:Map<String,String>,val path:android.graphics.Path?)
-private fun logoParts(dark:Boolean):List<MarkPart> {
+internal data class MarkPart(val kind:String,val attrs:Map<String,String>,val path:android.graphics.Path?)
+internal fun logoParts(dark:Boolean):List<MarkPart> {
     val parts=mutableListOf<MarkPart>()
     Store.app.assets.open(if(dark)"hold-logo-white.svg" else "hold-logo.svg").use{stream->
         val p=Xml.newPullParser()
@@ -202,21 +202,7 @@ private fun logoParts(dark:Boolean):List<MarkPart> {
     }
     return parts
 }
-@Composable fun Mark(modifier:Modifier=Modifier,animate:Boolean=true) {
-    val dark=night
-    val ink=fg.toArgb()
-    val parts=remember(dark){logoParts(dark)}
-    val logoBrush=remember{Paint(Paint.ANTI_ALIAS_FLAG)}
-    val progress=remember{Animatable(0f)}
-    val go=animate && motion
-    LaunchedEffect(go){if(go)progress.animateTo(1f,tween(1450,easing=LinearEasing))else progress.snapTo(1f)}
-    Canvas(modifier.aspectRatio(1240f/360f).semantics{contentDescription="HOLD//"}) {
-        drawIntoCanvas{cc->
-            val cv=cc.nativeCanvas
-            cv.save()
-            cv.scale(size.width/1240,size.height/360)
-            val paint=logoBrush.apply{color=ink}
-            val p=if(go)progress.value else 1f
+internal fun drawLogo(cv:android.graphics.Canvas,parts:List<MarkPart>,paint:Paint,p:Float){
             val door=sin(((p-.21f)/.79f).coerceIn(0f,1f)*PI).toFloat()
             parts.forEachIndexed{i,part->
                 cv.save()
@@ -239,6 +225,23 @@ private fun logoParts(dark:Boolean):List<MarkPart> {
                 }
                 cv.restore()
             }
+}
+@Composable fun Mark(modifier:Modifier=Modifier,animate:Boolean=true) {
+    val dark=night
+    val ink=fg.toArgb()
+    val parts=remember(dark){logoParts(dark)}
+    val logoBrush=remember{Paint(Paint.ANTI_ALIAS_FLAG)}
+    val progress=remember{Animatable(0f)}
+    val go=animate && motion
+    LaunchedEffect(go){if(go)progress.animateTo(1f,tween(1450,easing=LinearEasing))else progress.snapTo(1f)}
+    Canvas(modifier.aspectRatio(1240f/360f).semantics{contentDescription="HOLD//"}) {
+        drawIntoCanvas{cc->
+            val cv=cc.nativeCanvas
+            cv.save()
+            cv.scale(size.width/1240,size.height/360)
+            val paint=logoBrush.apply{color=ink}
+            val p=if(go)progress.value else 1f
+            drawLogo(cv,parts,paint,p)
             cv.restore()
         }
     }

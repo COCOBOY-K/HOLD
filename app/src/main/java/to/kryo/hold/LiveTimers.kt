@@ -12,7 +12,11 @@ class TimerAction:BroadcastReceiver(){
         val began=intent.getLongExtra("began",-1)
         val pkg=intent.getStringExtra("pkg")
         when(intent.action){
-            "end"->Store.edit{s->s.copy(passes=s.passes.filterNot{it.pkg==pkg && it.began==began})}
+            "end"->{
+                val a=Store.s.passes.find{it.pkg==pkg && it.began==began}
+                if(a!=null)Store.finishPass(a)
+                else context.getSystemService(NotificationManager::class.java).cancel("hold.pass.$pkg.$began",91)
+            }
             "pause"->if(Store.s.emergency.started==began && Store.s.emergency.active(t))Store.edit{it.emergencyToggle(t)}
         }
         Guard.live?.check()
@@ -43,6 +47,11 @@ object LiveTimers{
     private fun clear(key:String){
         if(posted.remove(key)!=null)manager.cancel(key,number)
     }
+    fun remove(a:Access){
+        val key="hold.pass.${a.pkg}.${a.began}"
+        posted.remove(key)
+        manager.cancel(key,number)
+    }
     fun leave()=clear(usage)
     private fun post(key:String,title:String,line:String,until:Long,value:Long,total:Long,command:String="",pkg:String="",began:Long=0,paused:Boolean=false){
         val time=SystemClock.elapsedRealtime()
@@ -57,7 +66,7 @@ object LiveTimers{
             .setCategory(NotificationCompat.CATEGORY_STOPWATCH)
         if(Build.VERSION.SDK_INT>=36)builder.setRequestPromotedOngoing(true)
         if(command!=""){
-            val action=Intent(c,TimerAction::class.java).setAction(command).putExtra("pkg",pkg).putExtra("began",began)
+            val action=Intent(c,TimerAction::class.java).setData(android.net.Uri.parse("hold://timer/$key")).setAction(command).putExtra("pkg",pkg).putExtra("began",began)
             val pi=PendingIntent.getBroadcast(c,key.hashCode(),action,PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             builder.addAction(R.drawable.door,if(command=="end")"End Pass now" else "Pause Emergency Pass",pi)
         }
@@ -71,7 +80,7 @@ object LiveTimers{
         for(p in s.passes)if(p.remaining(t)>0){
             val key="hold.pass.${p.pkg}.${p.began}"
             active.add(key)
-            post(key,"${label(p.pkg)} - ${p.minutes} min Pass",if(p.frozen!=null)"Paused - ${left(p.frozen)} left" else "Pass active",p.until,p.remaining(t),p.minutes*MIN,"end",p.pkg,p.began,p.frozen!=null)
+            post(key,if(p.videoMs>0)"${label(p.pkg)} - Video ${left(p.videoMs)} + 2:00" else "${label(p.pkg)} - ${p.minutes} min Pass",if(p.frozen!=null)"Paused - ${left(p.frozen)} left" else "Pass active",p.until,p.remaining(t),p.minutes*MIN,"end",p.pkg,p.began,p.frozen!=null)
         }
         if(e.active(t)){
             val end=minOf(t+e.balance(t),start(YearMonth.from(local(t)).plusMonths(1).atDay(1)))

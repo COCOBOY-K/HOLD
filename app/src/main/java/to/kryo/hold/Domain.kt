@@ -58,11 +58,11 @@ data class Focus(val plan:Setup=Setup(),val began:Long=0,val until:Long=0,val ro
     }
     fun blocks(pkg:String,t:Long) = advance(t)?.let { it.paused==null && !it.resting && pkg in it.plan.apps } == true
 }
-data class Access(val pkg:String="",val apps:Set<String> = emptySet(),val began:Long=0,val until:Long=0,val minutes:Int=0,val single:Boolean=false,val frozen:Long?=null){
+data class Access(val pkg:String="",val apps:Set<String> = emptySet(),val began:Long=0,val until:Long=0,val minutes:Int=0,val single:Boolean=false,val frozen:Long?=null,val watch:Watch=Watch(),val borrowed:Long=0,val worked:Long=0,val video:Boolean=false,val checkpoint:Long?=null,val videoMs:Long=0){
     fun remaining(t:Long)=frozen?:(until-t).coerceAtLeast(0)
     fun visit(pkgNow:String?,t:Long):Access=when {
-        pkgNow==pkg && frozen!=null -> copy(until=t+frozen,frozen=null)
-        pkgNow!=pkg && frozen==null && until>t -> copy(frozen=until-t)
+        pkgNow==pkg && frozen!=null -> copy(until=t+frozen,frozen=null,checkpoint=frozen)
+        pkgNow!=pkg && frozen==null && until>t -> copy(frozen=until-t,checkpoint=null)
         else -> this
     }
 }
@@ -78,7 +78,7 @@ data class Emergency(val cycle:String="",val remaining:Long=DAY,val started:Long
     }
     fun toggle(t:Long)=Emergency(month(t),balance(t),if(active(t)||balance(t)==0L) null else t)
 }
-data class Entry(val time:Long=now(),val pkg:String="",val reason:String="",val result:String="",val minutes:Int=0,val style:String="",val strict:Int=0,val reply:String="",val source:String="",val appeal:Boolean=false)
+data class Entry(val time:Long=now(),val pkg:String="",val reason:String="",val result:String="",val minutes:Int=0,val style:String="",val strict:Int=0,val reply:String="",val source:String="",val appeal:Boolean=false,val receipt:String="",val amount:Long=0)
 data class Profile(val tier:String="mid",val name:String="Telly",val style:String="",val strict:Int=0,val goals:String="",val notes:String="",val custom:String="",val memory:List<String> = emptyList(),val brain:String="Local",val endpoint:String="https://api.openai.com/v1/chat/completions",val model:String=FLAGSHIP,val approved:Set<String> = emptySet())
 val personalities=listOf("Gentle","Blunt","Playful","Witty","Encouraging","Reflective","Sceptical","Concise")
 val levels=listOf("Lenient","Open to reason","Balanced","Firm","Very firm")
@@ -87,6 +87,8 @@ val modes=listOf("Local","API key","Both")
 val contexts=listOf("Goals","Notes","Memory","Instructions","Recent reasons")
 data class Block(val cause:String,val limit:Limit?=null,val hold:Cooldown?=null)
 data class State(
+    val wallet:List<Deposit> = emptyList(),val creditAt:Long=0,val coach:Boolean=true,
+    val nightStart:Int=1380,val nightEnd:Int=360,val snoozed:String="",val snoozeApp:String="",val snoozeUntil:Long=0,
     val version:Int=1,val ready:Boolean=false,val profile:Profile=Profile(),val theme:String="System",
     val limits:List<Limit> = emptyList(),val schedules:List<Schedule> = emptyList(),
     val passes:List<Access> = emptyList(),val holds:List<Cooldown> = emptyList(),
@@ -107,6 +109,7 @@ data class State(
         if(hold!=null) return Block("Cooling down",hold=hold)
         if(passes.any { pkg in it.apps && t>=it.began && it.remaining(t)>0 && (!inFocus || it.began>=focus!!.began) }) return null
         if(inFocus) return Block("Focus in progress")
+        if(pkg==snoozeApp && t<snoozeUntil)return null
         schedules.firstOrNull { pkg in it.apps && it.active(local(t)) }?.let{return Block(it.title)}
         val rule=effective(t).filter { pkg in it.apps && it.used(totals)>=it.minutes*MIN }.minByOrNull { it.apps.size }
         return rule?.let{ Block(if(it.apps.size>1) "Shared limit reached" else "Daily limit reached",it) }
@@ -119,14 +122,6 @@ data class State(
         return key.isEmpty() || attempts.any{t-it.time<15000 || clean(it.reason)==key} || attempts.count{t-it.time<5*MIN}>=3
     }
     fun cooldownMinutes(pkg:String,t:Long)=5*(1+history(pkg,t).count{it.result=="Hold" && !it.appeal})
-    fun streak(t:Long):Int {
-        val dates=events.filter { it.result in listOf("Hold","Focus complete") }.map{day(it.time)}.toSet()
-        var d=day(t)
-        if(d !in dates) d=d.minusDays(1)
-        var count=0
-        while(d in dates){count++;d=d.minusDays(1)}
-        return count
-    }
     fun log(entry:Entry) = copy(events=events+entry)
     fun emergencyToggle(t:Long):State {
         val next=emergency.toggle(t)
@@ -141,7 +136,7 @@ data class State(
             s=s.log(Entry(end,result="Focus complete",minutes=focus.plan.rounds*focus.plan.minutes))
         }
         if(emergency.started!=null && !emergency.active(t)) s=s.log(Entry(minOf(t,emergency.started+emergency.remaining),result="Emergency ended"))
-        return s.copy(focus=f,passes=passes.filter{it.remaining(t)>0},holds=holds.filter{it.until>t},
+        return s.copy(wallet=wallet.filter{it.expires>t},focus=f,passes=passes.filter{it.remaining(t)>0},holds=holds.filter{it.until>t},
             emergency=when {
                 emergency.cycle!=month(t) -> Emergency(month(t))
                 emergency.balance(t)==0L -> Emergency(month(t),0)
@@ -149,13 +144,15 @@ data class State(
             })
     }
     fun shift(delta:Long) = copy(
+        wallet=wallet.map{it.copy(expires=it.expires+delta)},creditAt=if(creditAt==0L)0L else creditAt+delta,
+        snoozeUntil=if(snoozeUntil==0L)0L else snoozeUntil+delta,
         passes=passes.map{it.copy(began=it.began+delta,until=it.until+delta)},
         holds=holds.map{it.copy(began=it.began+delta,until=it.until+delta)},
         focus=focus?.copy(began=focus.began+delta,until=focus.until+delta),
         emergency=emergency.copy(started=emergency.started?.plus(delta)))
 }
-data class Verdict(val pass:Boolean,val minutes:Int,val reply:String,val source:String="Offline rules")
-data class ReasonContext(val profile:Profile,val reason:String,val hour:Int=12,val over:Int=0,val prior:Int=0,val streak:Int=0,val appeal:Boolean=false)
+data class Verdict(val pass:Boolean,val minutes:Int,val reply:String,val source:String="Offline rules",val spend:Int=0,val receipt:String="",val video:Boolean=false,val videoMs:Long=0)
+data class ReasonContext(val profile:Profile,val reason:String,val hour:Int=12,val over:Int=0,val prior:Int=0,val appeal:Boolean=false)
 object Rules {
     private val specific=Regex("""\b(reply|respond|answer|call|message|send|pay|check|confirm|book|upload|post|finish|download|study|submit|read|pick up|look up|watch|learn|follow|meet|order|show|find|text|email|directions|map|address|ticket|train|bus|flight|appointment|homework|recipe|doctor|family|work|class|lecture|meeting|tutorial|video|mum|mom|dad|sent|emergency)\b""")
     private val drift=Regex("""\b(bored|boredom|scroll\w*|doom\w*|nothing|idk|feed|reels|whatever|random|kill time|vibes|addicted|just because)\b""")
@@ -184,8 +181,8 @@ object Rules {
         }
         return (if(matches>0) 4+min(matches,3) else 0)+(if(words.size>=3) 2 else 0)+
             (if(requested(r)>0) 2 else 0)+(if(aligned) 2 else 0)+(if(high) 9 else 0)+
-            (if(c.streak>=3) 1 else 0)+bonus+custom-(if(drift.containsMatchIn(r)) 12 else 0)-
-            (if(c.hour in 0..5) 1 else 0)-min(2,c.over/30)-min(2,c.prior/3)-(if(c.appeal && words.size<3) 2 else 0)
+            bonus+custom-(if(drift.containsMatchIn(r)) 12 else 0)-
+            min(2,c.over/30)-min(2,c.prior/3)-(if(c.appeal && words.size<3) 2 else 0)
     }
     fun judge(c:ReasonContext,semantic:Int=0,source:String="Offline rules"):Verdict {
         if(Proof.kind(c.reason)!=Need.None)return Proof.denied()

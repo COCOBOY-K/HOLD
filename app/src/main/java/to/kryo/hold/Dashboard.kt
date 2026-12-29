@@ -25,7 +25,6 @@ import kotlin.math.*
     }
     var confirm by remember{mutableStateOf(false)}
     Panel {
-        Explain("Emergency Pass")
         Tag("Emergency Pass  /  ${e.label(t)}")
         Flap(left(e.balance(t)),30,fg)
         Copy("24 hours each month. Overrides every limit and Focus. Resets ${next.format(DateTimeFormatter.ofPattern("d MMM yyyy",Locale.US))}.")
@@ -48,15 +47,14 @@ import kotlin.math.*
     val s=Store.s
     val totals=s.totals(t)
     val missing=missing(c)
-    val streak=s.streak(t)
+
     val rules=s.effective(t)
     val ratio=if(rules.isEmpty())0 else (100.0*rules.sumOf{it.used(totals)}/(rules.sumOf{it.minutes}*MIN)).roundToInt()
     val focus=s.focus
-    val phrases=listOf("The feed will survive without you.","One question before you scroll.","Leave when the task is done.","Bored is a perfectly good place to start.","Open it on purpose.","The next video can wait.","Make the last scroll the last one.")
     Form {
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween){
             Mark(Modifier.width(116.dp),false)
-            Action("Menu  =",primary=false,small=true){go("Menu")}
+            SettingsShortcut()
         }
         if(missing!=null)Panel {
             Px("Not protecting yet",21,bold=true)
@@ -74,7 +72,6 @@ import kotlin.math.*
             }
         }
         Wide(if(focus!=null)"${if(focus.paused==null)"Focus" else "Paused"}  /  ${left(focus.remaining(t))}" else "Start Focus"){go(if(focus==null)"Focus" else "Session")}
-        Explain("Focus","Check In","Pass","Hold","Evidence")
         PlanSummary()
         s.passes.forEach{p->Panel {
             Tag("Pass  /  ${label(p.pkg)}")
@@ -84,15 +81,10 @@ import kotlin.math.*
             }
             Copy(if(p.frozen!=null)"Paused · resumes in ${label(p.pkg)}" else "${p.minutes} min · Until ${clock(p.until)}")
             if(focus?.blocks(p.pkg,t)==true && p.began<focus.began) Copy("Focus takes priority.")
-            Wide("End Pass",false){Store.edit{it.copy(passes=it.passes-p)}}
+            Wide("End Pass",false){Store.finishPass(p)}
         }}
-        Panel(click={go("Insights")}) {
-            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween) {
-                Px("$streak-day streak",21,bold=true)
-                Tag("Insights")
-            }
-            Copy(phrases[day(t).dayOfYear%phrases.size],color=fg,size=15)
-        }
+        VaultCard()
+        WeeklyCard(false)
         if(rules.isNotEmpty()){
             Tag("Daily limits")
             rules.forEach{LimitRow(it,true)}
@@ -146,7 +138,8 @@ import kotlin.math.*
     var picked by remember(period){mutableIntStateOf(heights.lastIndex)}
     val checks=log.filter{it.result=="Pass"||it.result=="Hold"}
     Form {
-        Head("Insights")
+        Head("Insights"){SettingsShortcut()}
+        WeeklyCard(true)
         PlanSummary(true)
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(5.dp)){
             listOf("Week","Month","Year","All").forEach{option->
@@ -173,9 +166,8 @@ import kotlin.math.*
             listOf("Check Ins" to checks.count{!it.appeal},"Passes" to checks.count{it.result=="Pass"},"Holds" to checks.count{it.result=="Hold"},"Sessions" to log.count{it.result=="Focus started"},"Emergency starts" to log.count{it.result=="Emergency started"}).forEach{(k,v)->
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Copy(k,color=fg,size=15);CountValue(v,period)}
             }
-            Px("${s.streak(t)}-day streak",24,bold=true)
-            StreakDots(s.streak(t))
-            Copy("Consecutive days with a Hold or a completed Focus session, including today or ending yesterday.")
+            Px("Pass bank  /  ${left(s.bank(t))}",24,bold=true)
+            Copy(bankTerms)
         }
         if(byPkg.isNotEmpty())UsageList(byPkg)
         Tag("History")
@@ -183,7 +175,7 @@ import kotlin.math.*
         log.asReversed().take(records).forEachIndexed{i,event->
             Panel(Modifier.arrive(event.time,i)) {
                 Tag(stamp(event.time)+"  /  "+event.result)
-                if(event.pkg.isNotBlank())Px(label(event.pkg)+" · "+span(event.minutes*MIN),20,bold=true)
+                if(event.pkg.isNotBlank())Px(label(event.pkg)+" · "+if(event.amount>0)left(event.amount) else span(event.minutes*MIN),20,bold=true)
                 if(event.reason.isNotEmpty())Copy((if(event.appeal)"Appeal · " else "")+event.reason,color=fg)
                 if(event.reply.isNotEmpty())Copy(event.reply)
                 if(event.source.isNotEmpty())Copy("${event.style} · ${event.strict}/5 · ${event.source}",size=12)

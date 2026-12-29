@@ -291,15 +291,3 @@ private fun motionAllowed()= !Store.s.reduced && android.animation.ValueAnimator
         }
     }
 }
-@Composable fun StreakDots(n:Int) {
-    val a=reveal(n,950)
-    val ink=fg
-    val base=edge
-    Canvas(Modifier.fillMaxWidth().height(16.dp)){
-        for(i in 0..6){
-            val q=((a.value-.07f*i)*2).coerceIn(0f,1f)
-            val v=if(i<n)sin(3.14159f*q) else 0f
-            drawCircle(if(i<n)ink else base,(3+v*2)*density,Offset(size.width*(i+.5f)/7,center.y))
-        }
-    }
-}

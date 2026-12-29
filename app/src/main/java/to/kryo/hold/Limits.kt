@@ -98,20 +98,23 @@ fun two(time:String):Int? {
     val s=Store.s
     val t=LocalTimeNow.current
     Form {
-        Head("Limits"){Action("+ Limit",small=true){editor(null)}}
-        Explain("Limits","Groups","Schedules","Gradual plans")
+        Head("Limits"){SettingsShortcut()}
+        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+            Action("+ Limit",Modifier.weight(1f)){editor(null)}
+            Action("+ Schedule",Modifier.weight(1f),false){editor(null,true)}
+        }
         Wide("Gradual decrease plans",false){go("Plans")}
         Copy("Daily limits reset at local midnight. Tap a limit to change it.")
         if(s.effective(t).isEmpty()){
             EmptySignal(FieldType.Door,"One door. You set the hours.")
-            Wide("Choose apps"){editor(null)}
+
         }
         s.effective(t).forEachIndexed{i,l->
             if(s.plans.any{it.key==l.key})LimitRow(l) else Box(Modifier.arrive(l.key,i)){SwipeEdit(l.key,{editor(l.key)}){LimitRow(l)}}
         }
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween){
             Px("Schedules",24,bold=true)
-            Action("+ Schedule",primary=false,small=true){editor(null,true)}
+
         }
         if(s.schedules.isEmpty())EmptySignal(FieldType.Fragments,"Protect work hours, evenings or an overnight stretch.")
         s.schedules.forEach{rule->

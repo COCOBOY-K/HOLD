@@ -54,7 +54,7 @@ object Signals {
         ids=active
         val alarm=c.getSystemService(AlarmManager::class.java)
         val pending=PendingIntent.getBroadcast(c,1,Intent(c,Wake::class.java).setAction("to.kryo.hold.tick"),flags)
-        val deadlines=s.passes.filter{it.frozen==null}.map{it.until}+s.holds.map{it.until}+listOfNotNull(s.focus?.takeIf{it.paused==null}?.until,
+        val deadlines=s.passes.filter{it.frozen==null}.map{it.until}+s.holds.map{it.until}+s.snoozeUntil+s.wallet.map{it.expires}+listOfNotNull(s.focus?.takeIf{it.paused==null}?.until,
             if(e.active(t))minOf(t+e.balance(t),nextMonth) else null,if(s.ready)start(day(t).plusDays(1)) else null)
         val next=deadlines.filter{it>t}.minOrNull()
         if(next!=null)alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,next,pending) else alarm.cancel(pending)
@@ -64,6 +64,10 @@ object Signals {
 }
 class Wake:BroadcastReceiver() {
     override fun onReceive(context:Context,intent:Intent) {
+        if(intent.action==Intent.ACTION_PACKAGE_REMOVED && !intent.getBooleanExtra(Intent.EXTRA_REPLACING,false)){
+            val pkg=intent.data?.schemeSpecificPart
+            Store.edit{s->s.copy(passes=s.passes.filterNot{it.pkg==pkg},holds=s.holds.filterNot{it.pkg==pkg})}
+        }
         Guard.live?.resetIfClockChanged(intent.action)
         Store.clockChange()
         Store.refreshApps()
@@ -84,7 +88,19 @@ class TodayWidget:AppWidgetProvider() {
             val s=Store.s
             val t=now()
             val v=RemoteViews(c.packageName,R.layout.today)
-            v.setTextViewText(R.id.numbers,if(!s.ready)"Finish setup" else if(usagePermission(c))"${span(s.totals(t).values.sum())}  /  ${s.streak(t)}d streak" else "Grant Usage Access")
+            val totals=s.totals(t)
+            val worst=s.worstLimit(t)
+            val detail=worst?.let{
+                val name=if(it.apps.size==1)label(it.apps.first()) else it.title
+                "${name.take(15)}  ${span(it.minutes*MIN-it.used(totals))} left"
+            }?:"No daily limits"
+            val a=s.widgetPass(t)
+            val paused=if(a?.frozen!=null)"\nPass paused  ${left(a.frozen)}" else ""
+            v.setTextViewText(R.id.numbers,if(!s.ready)"Finish setup" else if(usagePermission(c))"${span(totals.values.sum())}  /  Bank ${left(s.bank(t))}\n$detail$paused" else "Grant Usage Access")
+            val running=a!=null && a.frozen==null
+            v.setViewVisibility(R.id.passTime,if(running)android.view.View.VISIBLE else android.view.View.GONE)
+            v.setChronometerCountDown(R.id.passTime,true)
+            v.setChronometer(R.id.passTime,android.os.SystemClock.elapsedRealtime()+(a?.remaining(t)?:0),"Pass  %s",running)
             v.setTextViewText(R.id.focus,when {
                 s.focus==null -> ">  Start Focus"
                 s.focus.paused!=null -> "II  Paused"

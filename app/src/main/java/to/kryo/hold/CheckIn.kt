@@ -56,8 +56,16 @@ import kotlinx.coroutines.*
                 Tag(if(v.pass)"Pass" else "Hold",color=ink)
                 Px(label(pkg).take(22),16,ink,lines=1)
             }
-            Px(if(v.pass)"${v.minutes} min" else "Not right now",33,ink,true)
-            if(v.pass)Px("Start now · expires ${clock(t+v.minutes*MIN)}",17,ink)
+            Px(if(v.videoMs>0)left(v.budget()) else if(v.pass)"${v.minutes} min" else "Not right now",33,ink,true)
+            if(v.pass){
+                Px("Bank  /  ${left(Store.s.bank(t))}",17,ink)
+                if(v.video){
+                    if(v.videoMs>0)Px("Video ${left(v.videoMs)} + 2:00 margin",17,ink)
+                    else if(youtube(pkg) && notices(Store.app) && mediaAllowed(Store.app))Copy("Video length + 2:00 margin once playback reports it.",color=ink)
+                    Copy(if(notices(Store.app) && mediaAllowed(Store.app))"One video. 60s grace, 120s total. Two other titles in a row end it. Missing details? Timed Pass + End." else "No media access. Timed Pass + End button.",color=ink,size=14)
+                }
+                if(v.spend>0)Copy("Uses ${v.spend} bank min when started.",color=ink)
+            }
             else Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(9.dp)){
                 val began=Store.s.cooldown(pkg,t)?.began?:t
                 ProgressRing((until-t).toFloat()/(until-began).coerceAtLeast(1),ink)
@@ -117,6 +125,7 @@ import kotlinx.coroutines.*
     val s=Store.s
     val p=s.profile
     val cooldown=s.cooldown(g.pkg,t)
+    var requestBank by rememberSaveable{mutableStateOf(false)}
     var draft by rememberSaveable{mutableStateOf("")}
     var sent by rememberSaveable{mutableStateOf(cooldown?.reason?:"")}
     var editing by rememberSaveable{mutableStateOf(false)}
@@ -136,7 +145,27 @@ import kotlinx.coroutines.*
     LaunchedEffect(cooldown?.until){
         if(cooldown==null && verdict?.pass==false && !busy){sent="";editing=false;argued=false;verdict=null}
     }
-    fun done(v:Verdict){
+    fun done(base:Verdict){
+        val receipt=if(!base.pass || proof.isBlank())"" else {
+            val value=proof.trim()
+            val uri=android.net.Uri.parse(value)
+            val key=when{
+                need==Need.Address->value.lowercase().filter{it.isLetterOrDigit()}
+                g.pkg.contains("youtube")->uri.getQueryParameter("v")?:uri.lastPathSegment?:value
+                else->value.substringBefore("?").substringBefore("#").trimEnd('/')
+            }
+            fingerprint(key)
+        }
+        val watch=videoDecision(sent,item,base.video)
+        var v=Store.s.review(g.pkg,sent,base,now(),receipt,requestBank && !watch,watch)
+        if(v.pass && watch && youtube(g.pkg)){
+            val f=media(Store.app,g.pkg)
+            val linked=if(item.isEmpty())null else android.net.Uri.parse(item).let{it.getQueryParameter("v")?:it.lastPathSegment}
+            val budget=videoBudget(f.duration)
+            if(!f.ad && f.key.isNotEmpty() && budget>0 && (linked==null || linked==f.mediaId)){
+                v=v.copy(minutes=ceilMinutes(budget),videoMs=f.duration,reply="One video. I added two minutes to wrap up.")
+            }else v=v.copy(reply="One video. I'll set the exact timer when YouTube gives me the length.")
+        }
         if(Store.gate!=g)return
         verdict=v
         if(!v.pass)Store.decide(g,sent,v,argued)
@@ -216,16 +245,20 @@ import kotlinx.coroutines.*
                     Action(chip,primary=draft==chip,small=true){draft=chip}
                 }
             }
+            if(s.bank(t)>=MIN)SwitchRow("Ask to use bank · ${left(s.bank(t))}",requestBank){requestBank=it}
+            Copy(bankTerms,size=13)
             Composer(draft,if(editing)"One reply" else "Your reason",{draft=it},::submit)
         }else{
             Box(Modifier.fillMaxWidth(.94f).clip(cardShape).background(card).border(1.dp,edge,cardShape).padding(13.dp).arrive(shown.reply)){
                 TypeLine(shown.reply,18,duration=560)
             }
             Copy(shown.source,size=12)
+            if(!shown.pass)Copy("Pass bank  /  ${left(s.bank(t))}")
             key(shown,issue){
                 Ticket(shown,cooldown?.until?:t,g.pkg){
                     if(Store.gate==g && shown.pass) {
-                        if(item.isNotBlank()){
+                        if(shown.spend*MIN>Store.s.bank(now())){issue="Bank time expired. Ask again.";verdict=null}
+                        else if(item.isNotBlank()){
                             val success=runCatching{activity.startActivity(itemIntent(g.pkg,item))}.isSuccess
                             if(success){
                                 Store.decide(g,sent,shown,argued,true)

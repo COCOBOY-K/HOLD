@@ -39,7 +39,7 @@ data class Taper(
         val values=s.usage[LocalDate.ofEpochDay(d).toString()]?:return null
         return apps.sumOf{values[it]?:0L}
     }
-    fun streak(s:State,d:Long,kind:String="under"):Int{
+    fun consecutive(s:State,d:Long,kind:String="under"):Int{
         var n=0
         var date=d-1
         while(date>=created){
@@ -54,8 +54,8 @@ data class Taper(
     }
     fun offer(s:State,d:Long):String{
         if(paused!=null || cap(d)<=target || d-adjusted<3)return ""
-        if(streak(s,d,"miss")>=3)return "slow"
-        if(d-adjusted>=7 && pace!=20 && streak(s,d,"easy")>=7)return "fast"
+        if(consecutive(s,d,"miss")>=3)return "slow"
+        if(d-adjusted>=7 && pace!=20 && consecutive(s,d,"easy")>=7)return "fast"
         return ""
     }
     fun line(s:State,d:Long):String{

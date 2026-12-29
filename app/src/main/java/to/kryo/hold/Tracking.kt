@@ -36,7 +36,7 @@ fun missing(c:Context):String?=when {
     !usagePermission(c) -> "Usage Access"
     !Store.s.disclosure || Guard.live==null -> "Accessibility"
     !Settings.canDrawOverlays(c) -> "Display over other apps (required)"
-    !notices(c) -> "Notifications"
+    !notices(c) -> "Notifications (required)"
     Store.s.effective(now()).isEmpty() && Store.s.schedules.none{it.enabled} && Store.s.focus==null -> "Choose apps"
     else -> null
 }
@@ -116,7 +116,19 @@ class Guard:AccessibilityService() {
         menu?.close()
         menu=null
     }
-    private fun clearWindows(){dismissMenu();pop.clear()}
+    private val pill by lazy{PassWindow(this)}
+    private fun clearWindows(){dismissMenu();pop.clear();pill.clear()}
+    fun leavePass(pkg:String){
+        if(foreground!=pkg)return
+        pauseMedia()
+        leaving(pkg)
+        clearWindows()
+        if(!performGlobalAction(GLOBAL_ACTION_HOME)){
+            foreground=pkg
+            exited=null
+            since=now()
+        }
+    }
     private fun pauseMedia(){
         val audio=getSystemService(android.media.AudioManager::class.java)
         runCatching{
@@ -187,6 +199,33 @@ class Guard:AccessibilityService() {
         userPresent=getSystemService(PowerManager::class.java).isInteractive
         val f=IntentFilter(Intent.ACTION_SCREEN_OFF).apply{addAction(Intent.ACTION_USER_PRESENT);addAction(Intent.ACTION_SCREEN_ON)}
         if(Build.VERSION.SDK_INT>=33) registerReceiver(screen,f,RECEIVER_NOT_EXPORTED) else registerReceiver(screen,f)
+        if(userPresent && canEnforce(this) && Store.s.passes.isNotEmpty()){
+            val t=now()
+            val apps=Store.s.passes.map{it.pkg}
+            job.launch{
+                val current=withContext(Dispatchers.IO){
+                    runCatching{
+                        val stream=getSystemService(UsageStatsManager::class.java).queryEvents(t-6*60*MIN,t)
+                        val event=UsageEvents.Event()
+                        var last:String?=null
+                        while(stream.hasNextEvent()){
+                            stream.getNextEvent(event)
+                            when(event.eventType){
+                                UsageEvents.Event.MOVE_TO_FOREGROUND->last=event.packageName
+                                UsageEvents.Event.MOVE_TO_BACKGROUND->if(last==event.packageName)last=null
+                                UsageEvents.Event.DEVICE_SHUTDOWN->last=null
+                            }
+                        }
+                        last
+                    }.getOrNull()
+                }
+                if(current in apps && lastWindow==0L && foreground==null && userPresent){
+                    foreground=current
+                    since=now()
+                    check()
+                }
+            }
+        }
         Meter.sync(true)
         job.launch {
             var n=0
@@ -230,7 +269,10 @@ class Guard:AccessibilityService() {
         }
     }
     override fun onAccessibilityEvent(event:AccessibilityEvent?) {
-        if(event?.eventType!=AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
+        if(event?.eventType!=AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED){
+            if(event?.packageName?.toString()==foreground && foreground!=null && Store.s.disclosure)pill.touch()
+            return
+        }
         val p=event.packageName?.toString() ?: return
         if(p==packageName && menu!=null && !Store.visible)return
         if(p==packageName && !Store.visible && event.className?.toString()!=MainActivity::class.java.name)return
@@ -272,7 +314,9 @@ class Guard:AccessibilityService() {
     }
     fun check() {
         val t=now()
-        Store.visit(foreground.takeIf{userPresent && !getSystemService(KeyguardManager::class.java).isKeyguardLocked})
+        val currentApp=foreground.takeIf{userPresent && canEnforce(this) && !getSystemService(KeyguardManager::class.java).isKeyguardLocked}
+        val paused=pill.update(currentApp,t)
+        Store.visit(currentApp?.takeIf{it==foreground},paused)
         val before=Store.s
         val s=before.tick(t)
         if(s!=before) Store.put(s)
@@ -280,6 +324,11 @@ class Guard:AccessibilityService() {
         if(p==packageName || !s.ready || !userPresent || !canEnforce(this) || getSystemService(KeyguardManager::class.java).isKeyguardLocked) return clearWindows()
         if(menu!=null && s.emergency.active(t))dismissMenu()
         if(Store.visible && Store.gate?.pkg==p) {holdForeground();return}
+        if(s.snoozeApp==p && t<s.snoozeUntil && s.block(p,t)==null){
+            dismissMenu()
+            launching=null
+            return pop.clear()
+        }
         if(launching==p && t-lastTry in 0..1600) return
         val totals=s.totals(t)
         val expired=ended?.takeIf{p in it.apps && t-it.until in 0..8000}

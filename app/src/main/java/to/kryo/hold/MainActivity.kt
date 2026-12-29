@@ -188,6 +188,7 @@ class MainActivity:ComponentActivity() {
             0 -> Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS,uri)
             1 -> Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
             4 -> Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,uri)
+            5 -> Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
             2 -> if(Build.VERSION.SDK_INT>=33 && !notices(this) && !getSharedPreferences("permission",0).getBoolean("asked",false)) {
                 getSharedPreferences("permission",0).edit().putBoolean("asked",true).apply()
                 request.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -201,8 +202,8 @@ class MainActivity:ComponentActivity() {
         }
     }
 }
-val permissionNames=listOf("Usage Access","Accessibility","Notifications","Battery optimisation","Display over other apps")
-val why=listOf("Counts foreground time so limits include what you've already used today.","","Shows a running timer for Passes and Focus, plus a Check In if Android stops the screen from opening.","Optional. If your phone stops HOLD// in the background, choose All apps, then HOLD// and Don't optimise.")
+val permissionNames=listOf("Usage Access","Accessibility","Notifications · required","Battery optimisation","Display over other apps · required","Notification access · media")
+val why=listOf("Counts foreground time so limits include what you've already used today.","","Shows a running timer for Passes and Focus, plus a Check In if Android stops the screen from opening.","Optional. If your phone stops HOLD// in the background, choose All apps, then HOLD// and Don't optimise.","","Android can expose all notifications. I check media sessions for playback, title and duration. I ignore messages. Without access, video Passes use a timer.")
 @Composable fun ManualPermission(a:MainActivity,n:Int,enabled:Boolean){
     ManualButton(if(n==1 && !Store.s.disclosure)"I agree · open Accessibility" else if(enabled)"Review settings" else "Open Android Settings",!enabled,enabled){
         if(n==1)Store.edit{it.copy(disclosure=true)}
@@ -221,11 +222,11 @@ val why=listOf("Counts foreground time so limits include what you've already use
         ManualPermission(a,n,enabled)
     }
 }
-@Composable fun Onboarding(activity:MainActivity,page:Int,change:(Int)->Unit,permissionsDone:(Boolean)->Unit,finish:()->Unit) {
+@Composable fun Onboarding(activity:MainActivity,page:Int,change:(Int)->Unit,permissionsDone:(Int)->Unit,finish:()->Unit) {
     val p=Store.s.profile
     if(page==0){
         Column(Modifier.widthIn(max=540.dp).fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=24.dp,vertical=24.dp),horizontalAlignment=Alignment.CenterHorizontally){
-            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Tag("By COCOBOY.K//");Tag("01 / 07")}
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Tag("By COCOBOY.K//");Tag("01 / 08")}
             Spacer(Modifier.height(52.dp))
             val hide=LocalIntro.current
             val logoScale by animateFloatAsState(if(hide).73f else 1f,if(motion)spring(.55f,520f) else snap(),label="welcome logo")
@@ -254,28 +255,43 @@ val why=listOf("Counts foreground time so limits include what you've already use
         Form(Modifier.widthIn(max=580.dp)) {
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween){
                 Action("Back",primary=false,small=true){change(page-1)}
-                Tag("${(page+1).toString().padStart(2,'0')} / 07")
+                Tag("${(page+1).toString().padStart(2,'0')} / 08")
             }
-            Bar((page+1)/7f)
+            Bar((page+1)/8f)
             when(page) {
                 1->{
+                    Row(verticalAlignment=Alignment.CenterVertically){
+                        Px("IM NOT INTERESTED IN YOUR DATA, I DONT EVEN KNOW HOW TO SELL IT!!!",24,bold=true,modifier=Modifier.weight(1f))
+                        Telly("look",86)
+                    }
+                    Copy("Usage stays on your phone. No account. No ads.")
+                    Copy("Cloud AI is off unless you choose it. Then your provider gets your reason or chat, Telly’s style and strictness, and any context you approve.")
+                    Copy("I check GitHub for updates. Switch that off in Settings.")
+                    Wide("Continue"){change(2)}
+                }
+                2->{
                     Px("Set up protection",31,bold=true)
                     PermissionSetup(activity,permissionsDone)
                 }
-                2->{
+                3->{
                     Px("Choose your apps.",31,bold=true)
-                    Copy("Start with one daily limit. Select more than one app to share it.")
-                    Explain("Limits","Groups","Check In","Pass","Hold","Evidence")
+                    Copy("Pick one app or share a daily timer across several. I reset it at midnight.")
+                    Copy("I’ll wave at each quarter and count down the last 30 seconds. Your notification shows what’s left.")
+                    Copy("Set quiet hours with schedules, or let me taper limits weekly. Snooze once for 10 minutes and I’ll be stricter today.")
                     RuleFields(null,null,true){rule,_->Store.edit{it.copy(limits=listOf(rule!!))};change(page+1)}
                 }
-                3->{
+                4->{
                     Px("Meet ${p.name.ifBlank{"Telly"}}.",31,bold=true)
+                    Copy("Tell me the job. A Pass lets you in. A Hold means cool down. A shared item needs a link.")
+                    Copy("One video? I’ll watch for the finish. Leave early and I’ll remember. Spend saved minutes in Today’s vault.")
+                    Copy("I’m stricter at night and with repeat excuses. Fresh proof counts.")
                     Personality()
                     Wide("Continue",enabled=p.style.isNotBlank() && p.strict!=0 && p.name.isNotBlank()){change(page+1)}
                 }
-                4->{Px("Choose a brain.",31,bold=true);BrainEditor();Wide("Continue"){change(page+1)}}
-                5->{
+                5->{Px("Choose a brain.",31,bold=true);Copy("Local stays here. API uses your key. Both tries cloud first. My rules cover outages.");BrainEditor();Wide("Continue"){change(page+1)}}
+                6->{
                     Px("Pick your Focus view",31,bold=true)
+                    Copy("Pick the apps I’ll block. I’ll check in halfway. You can mute me in Settings.")
                     FocusViewPicker()
                     Wide("Continue"){change(page+1)}
                 }
@@ -283,6 +299,8 @@ val why=listOf("Counts foreground time so limits include what you've already use
                     Telly("wave",112)
                     Px("Make it yours.",32,bold=true)
                     Copy("Give ${p.name} something to remember. Both fields are optional.")
+                    Copy("Emergency Pass gives you 24 pausable hours a month. Find it on Today.")
+                    Copy("See the week in Insights on Sunday. The widget shows timers and starts Focus.")
                     Goals()
                     Wide("Start HOLD//",click=finish)
                 }

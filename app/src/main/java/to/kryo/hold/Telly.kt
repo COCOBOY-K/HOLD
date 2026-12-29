@@ -30,7 +30,7 @@ import kotlin.math.roundToInt
 @Composable fun TellyPage() {
     val p=Store.s.profile
     Form {
-        Head("Ask ${p.name.ifBlank{"Telly"}}")
+        Head("Ask ${p.name.ifBlank{"Telly"}}"){SettingsShortcut()}
         Panel {
             Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
                 Telly("wave",88)
@@ -42,13 +42,14 @@ import kotlin.math.roundToInt
             Wide("Chat now"){go("Chat")}
         }
         Wide("AI settings   /   ${p.brain}",false){go("Brain")}
+        Wide("Memory   /   ${p.memory.size}",false){go("Memory")}
         Personality()
         Panel {
             Field(p.custom,"Custom instructions",multi=true,max=1400){v->Store.profile{it.copy(custom=v)}}
             Copy("Offline, “stricter” and “lenient” adjust the threshold. Approve Instructions in AI settings to share the full text with your provider.")
         }
         Goals()
-        Wide("Memory   /   ${p.memory.size}",false){go("Memory")}
+
     }
 }
 @Composable fun Memory(){
@@ -110,7 +111,6 @@ import kotlin.math.roundToInt
     var remove by remember{mutableStateOf(false)}
     Panel {
         Tag("Decision mode")
-        Explain("Local AI","API key","Both")
         Chips(modes,{p.brain==it}){v->Store.profile{it.copy(brain=v)}}
         Copy(when(p.brain){
             "Local"->"Offline rules work immediately. Choose an optional model below."

@@ -18,17 +18,19 @@ import kotlin.math.*
     val enabled=remember(LocalTimeNow.current){Settings.canDrawOverlays(c)}
     val s=Store.s
     Panel {
+        if(!options){
         Tag("Required · display over other apps")
         Px(if(enabled)"Overlay allowed" else "Overlay required",21,bold=true)
         Copy("Show a small, swipeable pill over the app you're using. It displays quarter marks, the final 30 seconds and Telly's arrival. Touches outside the pill go to your app.")
         if(!enabled)Copy(if(notices(c))"Telly can’t appear over apps. Android notifications can still alert you." else "Telly can’t appear over apps, and Android notifications are off.")
-        Explain("Quarter popups","Countdown","Live usage")
         AssistedButton(4,enabled)
         ManualButton(if(enabled)"Review overlay access" else "Allow display over apps",false,enabled){
             runCatching{c.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:${c.packageName}")))}
                 .onFailure{msg("Open Special app access in Android Settings.")}
         }
+        }
         if(options){
+            Tag("Timers and reminders")
             SwitchRow("Live usage notification",s.liveUsage){v->Store.edit{it.copy(liveUsage=v)}}
             SwitchRow("Quarter popups",s.quarters){v->Store.edit{it.copy(quarters=v)}}
             Copy("The 30-second wrap-up stays on. Shared limits use the group's total.")

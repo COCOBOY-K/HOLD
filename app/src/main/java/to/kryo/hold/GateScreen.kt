@@ -62,7 +62,7 @@ fun validatedTime(pkg:String,url:String):Int? {
                 "Arrive"->Box(Modifier.fillMaxSize().background(Color.Black).padding(top=84.dp),contentAlignment=Alignment.TopCenter){
                     Box(Modifier.arrive(g.pkg,0,3)){Telly("greet",115,true)}
                 }
-                "Menu"->LimitMenu(g,{screen="Chat"},{exit()})
+                "Menu"->LimitMenu(g,{screen="Chat"},{exit()}){activity.release(g.pkg)}
                 "Chat"->CheckIn(g,activity){exit()}
                 else->Box(Modifier.fillMaxSize().background(if(dark)Color(0xff050505) else Color.White)){
                     Box(Modifier.align(Alignment.Center).padding(24.dp)){
@@ -75,7 +75,7 @@ fun validatedTime(pkg:String,url:String):Int? {
         if(screen=="Bye")Box(Modifier.matchParentSize().clickable(interactionSource=null,indication=null){})
     }
 }
-@Composable fun LimitMenu(g:Gate,checkIn:()->Unit,exit:()->Unit) {
+@Composable fun LimitMenu(g:Gate,checkIn:()->Unit,exit:()->Unit,snoozed:()->Unit) {
     val s=Store.s
     Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){
     Flux(Field.Gate,Modifier.fillMaxSize())
@@ -100,6 +100,18 @@ fun validatedTime(pkg:String,url:String):Int? {
         Wide("Check in"){checkIn()}
         Spacer(Modifier.height(12.dp))
         Wide("Exit",false){exit()}
+        if(s.canSnooze(g.pkg,now())){
+            var warned by remember{mutableStateOf(false)}
+            Spacer(Modifier.height(10.dp))
+            if(warned)Copy("Once today, across all apps. I'll be stricter for the rest of today.")
+            Wide(if(warned)"Confirm 10 min" else "Snooze 10 min",false){
+                if(!warned)warned=true else {
+                    val before=Store.s
+                    val next=before.snooze(g.pkg,now())
+                    if(next!=before){Store.put(next);snoozed()}
+                }
+            }
+        }
     }
     }
 }

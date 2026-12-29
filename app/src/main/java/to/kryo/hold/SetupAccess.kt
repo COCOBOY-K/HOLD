@@ -32,6 +32,7 @@ class SetupService:ISetup.Stub(){
         when(step){
             0,4->command("/system/bin/cmd","appops","set","--user",u,pkg,if(step==0)"GET_USAGE_STATS" else "SYSTEM_ALERT_WINDOW","allow")
             2->command("/system/bin/pm","grant","--user",u,pkg,"android.permission.POST_NOTIFICATIONS")
+            5->command("/system/bin/cmd","notification","allow_listener",ComponentName(pkg,"$pkg.MediaAccess").flattenToString(),u)
             3->command("/system/bin/cmd","deviceidle","whitelist","+$pkg")
             1->{
                 fun secure(vararg args:String)=command("/system/bin/settings","--user",u,args.first(),"secure",*args.drop(1).toTypedArray())
@@ -52,7 +53,8 @@ class SetupService:ISetup.Stub(){
     }.getOrDefault(false)
 }
 
-private val setupSteps=listOf(0,1,4,2,3)
+private val setupSteps=listOf(0,1,4,2,5,3)
+fun missingRequired()=requiredMask(AccessPath.verify(4),AccessPath.verify(2))
 
 object AccessPath{
     var pending by mutableIntStateOf(-1)
@@ -68,6 +70,7 @@ object AccessPath{
         2->notices(Store.app)
         3->Store.app.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(Store.app.packageName)
         4->Settings.canDrawOverlays(Store.app)
+        5->mediaAllowed(Store.app)
         else->false
     }
 
@@ -82,7 +85,7 @@ object AccessPath{
         checklist.clear()
         Store.scope.launch{
             val args=Shizuku.UserServiceArgs(ComponentName(Store.app,SetupService::class.java))
-                .daemon(false).processNameSuffix("setup").version(8)
+                .daemon(false).processNameSuffix("setup").version(9)
             val bound=CompletableDeferred<ISetup>()
             val conn=object:ServiceConnection{
                 override fun onServiceConnected(name:ComponentName,binder:IBinder){bound.complete(ISetup.Stub.asInterface(binder))}
@@ -114,14 +117,14 @@ object AccessPath{
     }
 }
 
-@Composable fun PermissionSetup(activity:MainActivity,continueSetup:((Boolean)->Unit)?=null){
+@Composable fun PermissionSetup(activity:MainActivity,continueSetup:((Int)->Unit)?=null){
     LocalTimeNow.current
     var walkthrough by rememberSaveable{mutableStateOf(false)}
     var showChecklist by rememberSaveable{mutableStateOf(false)}
     var consent by remember{mutableStateOf(false)}
     var requestingAuto by rememberSaveable{mutableStateOf(false)}
     var warning by remember{mutableStateOf(false)}
-    val overlay=AccessPath.verify(4)
+    val missing=missingRequired()
     val online=AccessPath.online()
     val allowed=AccessPath.allowed()
     fun auto(){
@@ -160,35 +163,49 @@ object AccessPath{
         }else consent=true
     }
     Wide("Walk me through",false){walkthrough=true}
+    Copy("Live alerts need notifications. One-video detection also needs notification access. Android can expose all notifications. I use media sessions and ignore messages.")
     if(AccessPath.feedback.isNotBlank())Copy(AccessPath.feedback)
     if(walkthrough){
         if(online && !allowed)Wide("Authorise Shizuku",false){request(false)}
         setupSteps.forEach{n->if(n==4)OverlayAccess(false) else Permission(activity,n)}
     }
     if(continueSetup!=null){
-        if(overlay)Wide("Continue"){if(AccessPath.verify(4))continueSetup(false) else warning=true}
+        if(missing==0)Wide("Continue"){if(missingRequired()==0)continueSetup(0) else warning=true}
         else {
-            Copy("Display over other apps is required for Telly’s popups.")
+            Copy("Overlay and notifications are required. Open Walk me through to grant them.")
             Wide("Continue without it",false){warning=true}
         }
     }
     if(consent)Confirm("Set up permissions?",activity.getString(R.string.disclosure)+
-        "\n\nShizuku will also try Usage Access, display over other apps, notifications and a battery optimisation exemption.",
+        "\n\nShizuku will also try Usage Access, display over other apps, notifications, notification access for media sessions and a battery optimisation exemption.",
         "I agree · set it up",{consent=false}){
         consent=false
         if(AccessPath.allowed())auto() else request(true)
     }
-    if(warning && continueSetup!=null)Confirm("Continue without overlay?",
-        "Quarter popups, the 30-second overlay and waving Telly over other apps won’t work. Android notifications can still provide alerts if enabled.",
-        "Continue without it",{warning=false}){warning=false;continueSetup(!AccessPath.verify(4))}
+    if(warning && continueSetup!=null)Confirm("Skip required permissions?",
+        buildList{
+            if((missing and 1)!=0)add("Without overlay, I can’t show popups, the countdown or Telly over other apps.")
+            if((missing and 2)!=0)add("Without notifications, live notifications, update alerts and media detection won’t work.")
+        }.joinToString(" "),
+        "Continue without it",{warning=false}){warning=false;continueSetup(missingRequired())}
     if(showChecklist){
         val running=AccessPath.pending>=0
+        val success=!running && setupSteps.all{AccessPath.verify(it)}
+        LaunchedEffect(success){
+            if(success){
+                delay(if(Store.s.reduced)250 else 650)
+                if(setupSteps.all{AccessPath.verify(it)}){
+                    showChecklist=false
+                    continueSetup?.invoke(0)
+                }
+            }
+        }
         Dialog(onDismissRequest={if(!running)showChecklist=false},
             properties=DialogProperties(dismissOnBackPress=!running,dismissOnClickOutside=false,usePlatformDefaultWidth=false)){
             Column(Modifier.fillMaxSize().background(bg).safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
                 verticalArrangement=Arrangement.spacedBy(12.dp)){
                 Telly(if(running)"think" else "greet",110)
-                Px(if(running)"Telly is working hard to set everything up for you" else "Setup results",27,bold=true)
+                Px(if(running)"Telly is working hard to set everything up for you" else if(success)"You’re all set." else "Setup results",27,bold=true)
                 setupSteps.forEach{n->
                     val granted=AccessPath.verify(n)
                     Panel{
@@ -205,7 +222,7 @@ object AccessPath{
                         if(!granted && !running)ManualPermission(activity,n,false)
                     }
                 }
-                if(!running)Wide("Done"){showChecklist=false}
+                if(!running && !success)Wide("Review remaining steps"){showChecklist=false}
             }
         }
     }

@@ -10,8 +10,12 @@ import androidx.compose.ui.window.Dialog
 
 private val highlights=listOf(
     "Made by COCOBOY.K// as a Kryoto community project.",
-    "Update checks now try GitHub’s release page if the API is unavailable.",
-    "A failed check no longer delays retries for a full day."
+    "Bank unused Pass time. Open the vault, pick an app and turn the dial to spend it.",
+    "I choose one video or a timer. YouTube gets two extra minutes when I can read the length.",
+    "Two other videos end a Pass. Expired tickets can’t pay out twice.",
+    "I remember early finishes, repeat reasons, night hours and your daily snooze.",
+    "Halfway Focus coaching, a smarter widget and a private Sunday recap in Insights.",
+    "Settings replaces Menu. Setup explains privacy, checks notifications and moves on when Shizuku finishes."
 )
 
 @Composable fun WhatsNew(onClose:()->Unit){
