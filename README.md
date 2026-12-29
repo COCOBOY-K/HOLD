@@ -4,7 +4,7 @@
 
 <p align="center">
   <img alt="Platform: Android" src="https://img.shields.io/badge/platform-Android-black">
-  <img alt="Version: 0.6" src="https://img.shields.io/badge/version-0.6-black">
+  <img alt="Version: 0.7" src="https://img.shields.io/badge/version-0.7-black">
   <img alt="Price: Free" src="https://img.shields.io/badge/price-free-black">
   <img alt="Status: Now on Android" src="https://img.shields.io/badge/status-now%20on%20Android-black">
 </p>
@@ -83,7 +83,16 @@ The debug APK installs on Android phones for sideload testing. Accessibility int
 
 ## Status
 
-HOLD// is in active development and **now on Android**. Version 0.6 adds Shizuku auto setup, feature explanations, select-all and sort-by-usage app picking, live notifications, gradual decrease plans, the Focus layout picker, full-screen Focus and a What's New popup after updates.
+HOLD// is in active development and **now on Android**. [Download HOLD// 0.7](https://github.com/COCOBOY-K/HOLD/releases/latest)
+
+- Exit and Back play the goodbye wave once, then return home.
+- Downloads show an ASCII meter, size, speed, Pause and Cancel.
+- Live timers use plain text and only changed countdown digits flip in the app.
+- Passes pause when you leave and resume when you return.
+- Repeated or empty Check Ins trigger a Hold. Cooldowns block retries.
+- Firm and Very firm require a specific task and evidence when needed.
+- Focus remembers your app selection. Pick all limited apps in one tap.
+- Updates now come from github.com/COCOBOY-K/HOLD.
 
 ## By COCOBOY.K//
 
