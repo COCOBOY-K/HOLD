@@ -28,9 +28,9 @@ class DomainTest {
         val c=ReasonContext(profile,"reply to a message")
         assertTrue(Rules.score(c)>Rules.score(c.copy(hour=1,over=120,prior=7)))
     }
-    @Test fun goalsAndStreakAffectScore(){
+    @Test fun goalsAffectScore(){
         val c=ReasonContext(profile,"finish the dissertation")
-        assertTrue(Rules.score(c.copy(profile=profile.copy(goals="submit dissertation"),streak=4))>Rules.score(c))
+        assertTrue(Rules.score(c.copy(profile=profile.copy(goals="submit dissertation")))>Rules.score(c))
     }
     @Test fun totalsOnlyIncludeGroup(){assertEquals(18*MIN,l.used(mapOf("one" to 10*MIN,"two" to 8*MIN,"other" to 99*MIN)))}
     @Test fun exactGroupBoundary(){

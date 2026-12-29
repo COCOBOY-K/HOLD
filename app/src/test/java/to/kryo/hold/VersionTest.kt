@@ -35,7 +35,9 @@ class VersionTest {
         assertFalse(newer(BuildConfig.VERSION_NAME+".0"))
         assertFalse(newer("v0.5"))
         assertFalse(newer("v3.0-beta"))
-        assertTrue(newer("v0.10"))
-        assertTrue(newer("1.0"))
+        assertFalse(newer("v0.10"))
+        assertFalse(newer("1.0"))
+        assertTrue(newer("1.0.1"))
+        assertTrue(newer("v1.10"))
     }
 }

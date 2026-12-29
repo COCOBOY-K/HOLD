@@ -43,7 +43,7 @@ class TaperTest{
         assertEquals(114,plan.change(d+3,5).cap(d+7))
         val light=samples(d..d+6,30)
         assertEquals("fast",plan.offer(light,d+7))
-        assertEquals(7,plan.streak(light,d+7))
+        assertEquals(7,plan.consecutive(light,d+7))
     }
     @Test fun groupsAndPause(){
         val s=samples(d..d+5,120).copy(limits=listOf(Limit("old","Old",group,180)))
