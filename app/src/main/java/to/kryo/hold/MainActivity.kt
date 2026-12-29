@@ -173,6 +173,8 @@ class MainActivity:ComponentActivity() {
         if(!isChangingConfigurations && Store.gate!=null && Guard.live?.foreground!=Store.gate?.pkg)Store.gate=null
     }
     fun home() {
+        Store.gate?.let{Guard.live?.leaving(it.pkg)}
+        Store.gate=null
         startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
     fun release(pkg:String) {

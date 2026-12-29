@@ -27,7 +27,7 @@ class LimitWindow(private val service:Guard,val gate:Gate):SavedStateRegistryOwn
             if(chosen)return
             chosen=true
             bye=!chat
-            select(chat)
+            if(chat)select(true)
         }
         return runCatching{
             saved.performRestore(null)
@@ -48,6 +48,12 @@ class LimitWindow(private val service:Guard,val gate:Gate):SavedStateRegistryOwn
                         WaveHost(if(bye)"Bye" else "Menu",{null},{}){page->
                             if(page=="Menu")LimitMenu(gate,{choose(true)},{choose(false)})
                             else Box(Modifier.fillMaxSize().background(bg)){
+                                LaunchedEffect(Unit){
+                                    // Start timing only once the goodbye page is actually drawn.
+                                    withFrameNanos{}
+                                    kotlinx.coroutines.delay(if(Store.s.reduced)300 else 1920)
+                                    if(bye && view.isAttachedToWindow)select(false)
+                                }
                                 Box(Modifier.align(Alignment.Center).padding(24.dp)){TypeLine("See you later. Or not. (Better.)",24,290,510)}
                                 Box(Modifier.align(Alignment.BottomEnd).padding(23.dp)){Telly("wave",76)}
                             }

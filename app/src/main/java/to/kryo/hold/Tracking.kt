@@ -130,6 +130,37 @@ class Guard:AccessibilityService() {
     private var lastWindow=0L
     private var lastTry=0L
     private var launching:String?=null
+    private var exited:String?=null
+    private var exitTime=0L
+    private var retryResume:Job?=null
+    fun leaving(pkg:String){
+        account()
+        exited=pkg
+        exitTime=now()
+        retryResume?.cancel()
+        ended=null
+        recent=null
+        foreground=null
+        launching=null
+        Store.gate=null
+        Store.visit(null)
+    }
+    // A window event alone can be emitted by the player losing focus or an overlay closing.
+    private fun resumedAfterExit(pkg:String):Boolean{
+        val end=now()
+        if(end<exitTime || end-exitTime>30000)return true
+        return runCatching{
+            val stream=getSystemService(UsageStatsManager::class.java).queryEvents(exitTime,end+1)
+            val e=UsageEvents.Event()
+            var resumed=false
+            while(stream.hasNextEvent()){
+                stream.getNextEvent(e)
+                if(e.eventType==UsageEvents.Event.MOVE_TO_FOREGROUND)resumed=e.packageName==pkg
+                if(e.eventType==UsageEvents.Event.MOVE_TO_BACKGROUND && e.packageName==pkg)resumed=false
+            }
+            resumed
+        }.getOrDefault(true)
+    }
     private var ended:Access?=null
     fun noteExpiry(a:Access){ended=a}
     private var userPresent=false
@@ -201,10 +232,33 @@ class Guard:AccessibilityService() {
     override fun onAccessibilityEvent(event:AccessibilityEvent?) {
         if(event?.eventType!=AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val p=event.packageName?.toString() ?: return
+        if(p==packageName && menu!=null && !Store.visible)return
         if(p==packageName && !Store.visible && event.className?.toString()!=MainActivity::class.java.name)return
         if(p in setOf("android","com.android.systemui","com.android.permissioncontroller","com.google.android.permissioncontroller","com.android.intentresolver") ||
             p==Settings.Secure.getString(contentResolver,Settings.Secure.DEFAULT_INPUT_METHOD)?.substringBefore('/'))return
         val t=now()
+        retryResume?.cancel()
+        if(p==exited && !resumedAfterExit(p)){
+            retryResume=job.launch{
+                // Usage reporting can arrive a little after Accessibility.
+                for(wait in listOf(150L,400L,1000L)){
+                    delay(wait)
+                    if(exited!=p || !userPresent)return@launch
+                    if(resumedAfterExit(p)){
+                        exited=null
+                        account()
+                        clearWindows()
+                        endVisit(p)
+                        foreground=p
+                        since=now()
+                        check()
+                        return@launch
+                    }
+                }
+            }
+            return
+        }
+        if(p==exited)exited=null
         if(p==foreground && t-lastWindow in 0..160) return
         lastWindow=t
         account(t)
@@ -248,18 +302,20 @@ class Guard:AccessibilityService() {
         if(Settings.canDrawOverlays(this) && window.show{chat->
             pauseMedia()
             job.launch{
-                delay(if(chat || Store.s.reduced)240 else 1920)
+                if(chat)delay(240)
                 if(menu!==window)return@launch
                 if(foreground!=p || !canEnforce(this@Guard) || !userPresent || Store.s.emergency.active(now()))return@launch
                 if(chat){dismissMenu();present(gate.copy(directChat=true))}
                 else{
-                    Store.gate=null
-                    account()
-                    if(performGlobalAction(GLOBAL_ACTION_HOME)){
-                        foreground=null
-                        recent=null
+                    leaving(p)
+                    if(!performGlobalAction(GLOBAL_ACTION_HOME)){
+                        exited=null
+                        foreground=p
+                        since=now()
                     }
-                    dismissMenu()
+                    // Let the launcher take focus before detaching the overlay.
+                    delay(450)
+                    if(menu===window)dismissMenu()
                 }
             }
         })menu=window

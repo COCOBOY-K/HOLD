@@ -10,14 +10,8 @@ import androidx.compose.ui.window.Dialog
 
 private val highlights=listOf(
     "Made by COCOBOY.K// as a Kryoto community project.",
-    "Exit and Back play the goodbye wave once, then return home.",
-    "Downloads show an ASCII meter, size, speed, Pause and Cancel.",
-    "Live timers use plain text and only changed countdown digits flip in the app.",
-    "Passes pause when you leave and resume when you return.",
-    "Repeated or empty Check Ins trigger a Hold. Cooldowns block retries.",
-    "Firm and Very firm require a specific task and evidence when needed.",
-    "Focus remembers your app selection. Pick all limited apps in one tap.",
-    "Updates now come from github.com/COCOBOY-K/HOLD."
+    "Exit and Back wait for the goodbye animation, then return home.",
+    "Closing the overlay no longer counts as reopening the limited app."
 )
 
 @Composable fun WhatsNew(onClose:()->Unit){

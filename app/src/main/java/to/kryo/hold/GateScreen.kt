@@ -42,7 +42,8 @@ fun validatedTime(pkg:String,url:String):Int? {
     val dark=night
     val fade=remember{Animatable(1f)}
     fun exit(){
-        if(!live || screen=="Bye")activity.home() else screen="Bye"
+        if(screen=="Bye")return
+        if(!live)activity.home() else screen="Bye"
     }
     BackHandler{exit()}
     LaunchedEffect(screen,live){
@@ -71,7 +72,7 @@ fun validatedTime(pkg:String,url:String):Int? {
                 }
             }
         }
-        if(screen=="Bye")Box(Modifier.matchParentSize().clickable(interactionSource=null,indication=null){activity.home()})
+        if(screen=="Bye")Box(Modifier.matchParentSize().clickable(interactionSource=null,indication=null){})
     }
 }
 @Composable fun LimitMenu(g:Gate,checkIn:()->Unit,exit:()->Unit) {
