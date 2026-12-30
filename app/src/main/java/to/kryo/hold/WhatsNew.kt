@@ -9,7 +9,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 
 private val highlights=listOf(
-    "Made by COCOBOY.K// as a Kryoto community project.",
+    "Made by COCOBOY.K//.",
     "Bank unused Pass time. Open the vault, pick an app and turn the dial to spend it.",
     "I choose one video or a timer. YouTube gets two extra minutes when I can read the length.",
     "Two other videos end a Pass. Expired tickets can’t pay out twice.",

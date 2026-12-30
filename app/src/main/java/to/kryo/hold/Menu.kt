@@ -11,7 +11,7 @@ import androidx.compose.ui.Modifier
             Mark(Modifier.fillMaxWidth(.7f))
             Px("One question before you scroll.",23,bold=true)
             Px("HOLD// ${BuildConfig.VERSION_NAME}",20)
-            Copy("Made by COCOBOY.K// as a Kryoto community project.")
+            Copy("Made by COCOBOY.K//.")
             val uri=androidx.compose.ui.platform.LocalUriHandler.current
             Wide("GitHub releases",false){uri.openUri("https://github.com/COCOBOY-K/HOLD/releases/")}
             Telly("dance",100)

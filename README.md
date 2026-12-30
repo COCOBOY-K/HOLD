@@ -11,9 +11,9 @@
   <img alt="Status: Now on Android" src="https://img.shields.io/badge/status-now%20on%20Android-black">
 </p>
 
-HOLD// is a screen time app by **COCOBOY.K//**, made as a [Kryoto](https://kryo.to) community project. Set limits on the apps that eat your day. When you hit one, you do not get a boring "time's up" screen. You get Ask Telly.
+HOLD// is a screen time app by **COCOBOY.K//**. Set limits on the apps that eat your day. When you hit one, you do not get a boring "time's up" screen. You get Ask Telly.
 
-Telly is Kryoto's pixel TV, and now he is your gatekeeper. He asks one question:
+Telly is a pixel TV, and now he is your gatekeeper. He asks one question:
 
 > **"What are you opening it for?"**
 
@@ -21,7 +21,7 @@ Answer honestly and he might grant you a **Pass**: timed, and sized to what you 
 
 ## 1.0
 
-Made by COCOBOY.K// as a Kryoto community project.
+Made by COCOBOY.K//.
 
 - Drag the timer by its digits. End a Pass on the timer, Today or its notification. The unused portion goes to a 30-minute bank for seven days per deposit. Borrowed and emergency time earn no deposits. On Today, tap Use vault, choose an app, turn the dial and tap Go. You can spend whole minutes directly, or ask Telly for extra time during Check In.
 - Early finishes earn modest credit on the next decision. Credit fades after a day and expires after three days. Reworded repeats from yesterday, your night window and the once-daily ten-minute snooze can make Telly stricter.
@@ -35,7 +35,7 @@ Made by COCOBOY.K// as a Kryoto community project.
 | --- | --- |
 | **Ask Telly** | Hit a limit, waving Telly pops over the app, then Check in or Exit |
 | **Pass / Hold** | Earn timed access with a good reason, or get held and the app closes |
-| **Focus** | Full-screen animated Kryoto backgrounds, four layouts, notch included |
+| **Focus** | Full-screen animated backgrounds, four layouts, notch included |
 | **Gradual decrease** | Telly tapers your limit down week by week toward your target |
 
 - **Limits** per app or shared group, plus schedules for protected hours
@@ -44,7 +44,7 @@ Made by COCOBOY.K// as a Kryoto community project.
 - **Evidence rule**: "my friend sent me something" needs the actual link before Telly grants a Pass
 - **Quarter popups** at 1/4, 2/4 and 3/4 of your limit, and a **30 second wrap-up countdown**, so the limit never ambushes you
 - **Live remaining-usage notification** while you are in a limited app
-- **Focus sessions** in full-screen animated Kryoto backgrounds, with four layouts to pick from in onboarding: Center, Split, Minimal and Ring
+- **Focus sessions** in full-screen animated backgrounds, with four layouts to pick from in onboarding: Center, Split, Minimal and Ring
 - **Gradual decrease plans**: Telly tapers your limit down week by week toward your target, and adapts if you keep missing the step
 - **Emergency Pass**: one per month, 24 hours, pausable. Spend it wisely.
 - **Insights**: usage, Check Ins, Passes, Holds, sessions and Pass bank transactions
@@ -117,6 +117,6 @@ HOLD// is in active development and **now on Android**. [Latest published versio
 
 ## By COCOBOY.K//
 
-Made by **COCOBOY.K//** as a Kryoto community project. Telly is Kryoto's mascot. The Teletext font is licensed for Kryoto use, so do not redistribute it outside Kryoto projects.
+Made by **COCOBOY.K//**.
 
 **HOLD//. One question before you scroll.**
