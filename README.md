@@ -1,3 +1,5 @@
+[Watch the HOLD// 1.0 trailer](https://viddler.com/fi4jVC)
+
 <p align="center">
   <img src="docs/hold-banner.png" alt="HOLD//. One question before you scroll. Now on Android." width="100%">
 </p>
